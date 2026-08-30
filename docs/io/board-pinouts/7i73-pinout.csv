@@ -1,0 +1,83 @@
+board,connector,pin,board_signal,direction,electrical_type,logical_channel,hal_pin_template,machine_function,wire_label,verified,notes,manual_page
+7I73,P1,1,GND,power,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,2,GND,power,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,3,KEY0,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,4,KEY1,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,5,KEY2,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,6,KEY3,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,7,KEY4,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,8,KEY5,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,9,KEY6,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,10,KEY7,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,11,KEY8,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,12,KEY9,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,13,KEY10,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,14,KEY11,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,15,KEY12,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,16,KEY13,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,17,KEY14,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,18,KEY15,input,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,19,GND,power,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,20,RES,reserved,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,21,RES,reserved,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,22,RES,reserved,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,23,RES,reserved,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,24,GND,power,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,25,+5V,power,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,26,RES,reserved,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,27,GND,power,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,28,+5V,power,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,29,LCD11 (VEE),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,30,LCD10 (RS),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,31,LCD9 (R/W),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,32,LCD8 (E),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,33,LCD0 (OUT2),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,34,LCD1 (OUT3),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,35,LCD2 (OUT4),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,36,LCD3 (OUT5),output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,37,LCD4,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,38,LCD5,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,39,LCD6,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P1,40,LCD7,output,keypad/LCD/5 V,,,,,false,Function depends on keypad/LCD hardware mode,5
+7I73,P2,1,GND,power,pendant I/O,,,,,false,,7
+7I73,P2,2,GND,power,pendant I/O,,,,,false,,7
+7I73,P2,3,IN0,input,pendant I/O,,,,,false,,7
+7I73,P2,4,IN1,input,pendant I/O,,,,,false,,7
+7I73,P2,5,IN2,input,pendant I/O,,,,,false,,7
+7I73,P2,6,IN3,input,pendant I/O,,,,,false,,7
+7I73,P2,7,IN4,input,pendant I/O,,,,,false,,7
+7I73,P2,8,IN5,input,pendant I/O,,,,,false,,7
+7I73,P2,9,IN6,input,pendant I/O,,,,,false,,7
+7I73,P2,10,IN7,input,pendant I/O,,,,,false,,7
+7I73,P2,11,AVDD,power,pendant I/O,,,,,false,,7
+7I73,P2,12,AVDD,power,pendant I/O,,,,,false,,7
+7I73,P2,13,GND,power,pendant I/O,,,,,false,,7
+7I73,P2,14,IN8,input,pendant I/O,,,,,false,,7
+7I73,P2,15,IN9,input,pendant I/O,,,,,false,,7
+7I73,P2,16,IN10,input,pendant I/O,,,,,false,,7
+7I73,P2,17,IN11,input,pendant I/O,,,,,false,,7
+7I73,P2,18,IN12,input,pendant I/O,,,,,false,,7
+7I73,P2,19,IN13,input,pendant I/O,,,,,false,,7
+7I73,P2,20,IN14,input,pendant I/O,,,,,false,,7
+7I73,P2,21,IN15,input,pendant I/O,,,,,false,,7
+7I73,P2,22,GND,power,pendant I/O,,,,,false,,7
+7I73,P2,23,OUT0,output,pendant I/O,,,,,false,,7
+7I73,P2,24,GND,power,pendant I/O,,,,,false,,7
+7I73,P2,25,OUT1,output,pendant I/O,,,,,false,,7
+7I73,P2,26,GND,power,pendant I/O,,,,,false,,7
+7I73,P2,27,/COMM,output,pendant I/O,,,,,false,,7
+7I73,P2,28,/FAULT,output,pendant I/O,,,,,false,,7
+7I73,P2,29,3.3V,power,pendant I/O,,,,,false,,7
+7I73,P2,30,GND,power,pendant I/O,,,,,false,,7
+7I73,P2,31,OD0,output,pendant I/O,,,,,false,,7
+7I73,P2,32,+5V,power,pendant I/O,,,,,false,,7
+7I73,P2,33,OD1,output,pendant I/O,,,,,false,,7
+7I73,P2,34,+5V,power,pendant I/O,,,,,false,,7
+7I73,J1,1,RX-,input,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8
+7I73,J1,2,RX+,input,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8
+7I73,J1,3,TX-,output,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8
+7I73,J1,4,GND,power,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8
+7I73,J1,5,GND,power,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8
+7I73,J1,6,TX+,output,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8
+7I73,J1,7,+5V,power,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8
+7I73,J1,8,+5V,power,RS-422 / 5 V power,smart-serial,,,,false,7I85 serial 4; HostMot2 channel 6,8

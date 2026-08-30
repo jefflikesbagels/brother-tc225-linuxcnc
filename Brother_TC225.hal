@@ -6,7 +6,14 @@
 loadrt [KINS]KINEMATICS
 loadrt [EMCMOT]EMCMOT servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS
 loadrt hostmot2
-loadrt hm2_eth board_ip="192.168.1.121" config="num_encoders=6 num_pwmgens=0 num_stepgens=5 sserial_port_0=0000000x" 
+# Smart Serial port 0 channel assignment:
+#   channel 0: on-card 7I76 field I/O, software mode 0
+#   channel 4: 7I85 serial connector 2 -> 7I84U, software mode 0
+#   channel 5: 7I85 serial connector 3 -> 7I84, software mode 0
+#   channel 6: 7I85 serial connector 4 -> 7I73, software mode 0
+# Channels 1-3 and 7 are disabled. All configured remote boards must be
+# connected and powered before this configuration is tested.
+loadrt hm2_eth board_ip="192.168.1.121" config="num_encoders=6 num_pwmgens=0 num_stepgens=5 sserial_port_0=0xxx000x"
 setp    hm2_7i76e.0.watchdog.timeout_ns 5000000
 loadrt pid names=pid.x,pid.y,pid.z,pid.s
 loadrt classicladder_rt numPhysInputs=15 numPhysOutputs=15 numS32in=10 numS32out=10 numFloatIn=10 numFloatOut=10 numBits=50 numWords=50
@@ -22,6 +29,21 @@ addf classicladder.0.refresh servo-thread
 addf hm2_7i76e.0.write         servo-thread
 setp hm2_7i76e.0.dpll.01.timer-us -50
 setp hm2_7i76e.0.stepgen.timer-number 1
+
+# 7I85 encoder observation signals
+#
+# These signals expose the four requested encoder channels for diagnostics.
+# They are intentionally not connected to joint or spindle feedback until
+# scale, direction, index behavior, and closed-loop design are verified.
+
+net x-encoder-position       <= hm2_7i76e.0.encoder.00.position
+net x-encoder-raw-count      <= hm2_7i76e.0.encoder.00.rawcounts
+net y-encoder-position       <= hm2_7i76e.0.encoder.01.position
+net y-encoder-raw-count      <= hm2_7i76e.0.encoder.01.rawcounts
+net z-encoder-position       <= hm2_7i76e.0.encoder.02.position
+net z-encoder-raw-count      <= hm2_7i76e.0.encoder.02.rawcounts
+net spindle-encoder-position <= hm2_7i76e.0.encoder.03.position
+net spindle-encoder-raw-count <= hm2_7i76e.0.encoder.03.rawcounts
 
 # external output signals
 
@@ -328,4 +350,3 @@ net tool-prepare-confirmed  =>  iocontrol.0.tool-prepared
 # Load Classicladder without GUI (can reload LADDER GUI in AXIS GUI
 
 loadusr classicladder --nogui custom.clp
-

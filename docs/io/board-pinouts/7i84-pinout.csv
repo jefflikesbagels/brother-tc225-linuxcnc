@@ -1,0 +1,65 @@
+board,connector,pin,board_signal,direction,electrical_type,logical_channel,hal_pin_template,machine_function,wire_label,verified,notes,manual_page
+7I84,TB3,1,INPUT0,input,isolated field input,input-00,hm2_7i76e.0.7i84.0.5.input-00,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,2,INPUT1,input,isolated field input,input-01,hm2_7i76e.0.7i84.0.5.input-01,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,3,INPUT2,input,isolated field input,input-02,hm2_7i76e.0.7i84.0.5.input-02,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,4,INPUT3,input,isolated field input,input-03,hm2_7i76e.0.7i84.0.5.input-03,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,5,INPUT4,input,isolated field input,input-04,hm2_7i76e.0.7i84.0.5.input-04,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,6,INPUT5,input,isolated field input,input-05,hm2_7i76e.0.7i84.0.5.input-05,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,7,INPUT6,input,isolated field input,input-06,hm2_7i76e.0.7i84.0.5.input-06,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,8,INPUT7,input,isolated field input,input-07,hm2_7i76e.0.7i84.0.5.input-07,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,9,INPUT8,input,isolated field input,input-08,hm2_7i76e.0.7i84.0.5.input-08,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,10,INPUT9,input,isolated field input,input-09,hm2_7i76e.0.7i84.0.5.input-09,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,11,INPUT10,input,isolated field input,input-10,hm2_7i76e.0.7i84.0.5.input-10,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,12,INPUT11,input,isolated field input,input-11,hm2_7i76e.0.7i84.0.5.input-11,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,13,INPUT12,input,isolated field input,input-12,hm2_7i76e.0.7i84.0.5.input-12,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,14,INPUT13,input,isolated field input,input-13,hm2_7i76e.0.7i84.0.5.input-13,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,15,INPUT14,input,isolated field input,input-14,hm2_7i76e.0.7i84.0.5.input-14,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,16,INPUT15,input,isolated field input,input-15,hm2_7i76e.0.7i84.0.5.input-15,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,17,OUTPUT0,output,sourcing field output,output-00,hm2_7i76e.0.7i84.0.5.output-00,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,18,OUTPUT1,output,sourcing field output,output-01,hm2_7i76e.0.7i84.0.5.output-01,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,19,OUTPUT2,output,sourcing field output,output-02,hm2_7i76e.0.7i84.0.5.output-02,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,20,OUTPUT3,output,sourcing field output,output-03,hm2_7i76e.0.7i84.0.5.output-03,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,21,OUTPUT4,output,sourcing field output,output-04,hm2_7i76e.0.7i84.0.5.output-04,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,22,OUTPUT5,output,sourcing field output,output-05,hm2_7i76e.0.7i84.0.5.output-05,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,23,OUTPUT6,output,sourcing field output,output-06,hm2_7i76e.0.7i84.0.5.output-06,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB3,24,OUTPUT7,output,sourcing field output,output-07,hm2_7i76e.0.7i84.0.5.output-07,,,false,Expected HAL template; verify by live enumeration,4
+7I84,TB2,1,INPUT16,input,isolated field input,input-16,hm2_7i76e.0.7i84.0.5.input-16,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,2,INPUT17,input,isolated field input,input-17,hm2_7i76e.0.7i84.0.5.input-17,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,3,INPUT18,input,isolated field input,input-18,hm2_7i76e.0.7i84.0.5.input-18,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,4,INPUT19,input,isolated field input,input-19,hm2_7i76e.0.7i84.0.5.input-19,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,5,INPUT20,input,isolated field input,input-20,hm2_7i76e.0.7i84.0.5.input-20,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,6,INPUT21,input,isolated field input,input-21,hm2_7i76e.0.7i84.0.5.input-21,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,7,INPUT22,input,isolated field input,input-22,hm2_7i76e.0.7i84.0.5.input-22,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,8,INPUT23,input,isolated field input,input-23,hm2_7i76e.0.7i84.0.5.input-23,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,9,INPUT24,input,isolated field input,input-24,hm2_7i76e.0.7i84.0.5.input-24,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,10,INPUT25,input,isolated field input,input-25,hm2_7i76e.0.7i84.0.5.input-25,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,11,INPUT26,input,isolated field input,input-26,hm2_7i76e.0.7i84.0.5.input-26,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,12,INPUT27,input,isolated field input,input-27,hm2_7i76e.0.7i84.0.5.input-27,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,13,INPUT28,input,isolated field input,input-28,hm2_7i76e.0.7i84.0.5.input-28,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,14,INPUT29,input,isolated field input,input-29,hm2_7i76e.0.7i84.0.5.input-29,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,15,INPUT30,input,isolated field input,input-30,hm2_7i76e.0.7i84.0.5.input-30,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,16,INPUT31,input,isolated field input,input-31,hm2_7i76e.0.7i84.0.5.input-31,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,17,OUTPUT8,output,sourcing field output,output-08,hm2_7i76e.0.7i84.0.5.output-08,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,18,OUTPUT9,output,sourcing field output,output-09,hm2_7i76e.0.7i84.0.5.output-09,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,19,OUTPUT10,output,sourcing field output,output-10,hm2_7i76e.0.7i84.0.5.output-10,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,20,OUTPUT11,output,sourcing field output,output-11,hm2_7i76e.0.7i84.0.5.output-11,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,21,OUTPUT12,output,sourcing field output,output-12,hm2_7i76e.0.7i84.0.5.output-12,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,22,OUTPUT13,output,sourcing field output,output-13,hm2_7i76e.0.7i84.0.5.output-13,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,23,OUTPUT14,output,sourcing field output,output-14,hm2_7i76e.0.7i84.0.5.output-14,,,false,Expected HAL template; verify by live enumeration,5
+7I84,TB2,24,OUTPUT15,output,sourcing field output,output-15,hm2_7i76e.0.7i84.0.5.output-15,,,false,Expected HAL template; verify by live enumeration,5
+7I84,J1,1,RXA,input,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,J1,2,RXB,input,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,J1,3,TXA,output,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,J1,4,GND,power,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,J1,5,GND,power,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,J1,6,TXB,output,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,J1,7,+5V,power,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,J1,8,+5V,power,RS-422 / 5 V power,smart-serial,,,,false,,6
+7I84,TB1,1,VFIELDB,power,field/logic power,,,,,false,,7
+7I84,TB1,2,VFIELDB,power,field/logic power,,,,,false,,7
+7I84,TB1,3,VFIELDA,power,field/logic power,,,,,false,,7
+7I84,TB1,4,VFIELDA,power,field/logic power,,,,,false,,7
+7I84,TB1,5,VIN,power,field/logic power,,,,,false,,7
+7I84,TB1,6,GROUND,power,field/logic power,,,,,false,,7
+7I84,TB1,7,GROUND,power,field/logic power,,,,,false,,7
+7I84,TB1,8,GROUND,power,field/logic power,,,,,false,,7

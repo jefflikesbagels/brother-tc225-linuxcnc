@@ -1,0 +1,100 @@
+board,connector,pin,board_signal,direction,electrical_type,logical_channel,hal_pin_template,machine_function,wire_label,verified,notes,manual_page
+7I85,TB3,1,QA0,input,RS-422 / TTL selectable,encoder-0,,,,false,,6
+7I85,TB3,2,/QA0,input,RS-422 / TTL selectable,encoder-0,,,,false,,6
+7I85,TB3,3,GND,power,5 V,,,,,false,,6
+7I85,TB3,4,QB0,input,RS-422 / TTL selectable,encoder-0,,,,false,,6
+7I85,TB3,5,/QB0,input,RS-422 / TTL selectable,encoder-0,,,,false,,6
+7I85,TB3,6,+5V,power,5 V,,,,,false,,6
+7I85,TB3,7,IDX0,input,RS-422 / TTL selectable,encoder-0,,,,false,,6
+7I85,TB3,8,/IDX0,input,RS-422 / TTL selectable,encoder-0,,,,false,,6
+7I85,TB3,9,QA1,input,RS-422 / TTL selectable,encoder-1,,,,false,,6
+7I85,TB3,10,/QA1,input,RS-422 / TTL selectable,encoder-1,,,,false,,6
+7I85,TB3,11,GND,power,5 V,,,,,false,,6
+7I85,TB3,12,QB1,input,RS-422 / TTL selectable,encoder-1,,,,false,,6
+7I85,TB3,13,/QB1,input,RS-422 / TTL selectable,encoder-1,,,,false,,6
+7I85,TB3,14,+5V,power,5 V,,,,,false,,6
+7I85,TB3,15,IDX1,input,RS-422 / TTL selectable,encoder-1,,,,false,,6
+7I85,TB3,16,/IDX1,input,RS-422 / TTL selectable,encoder-1,,,,false,,6
+7I85,TB3,17,QA2,input,RS-422 / TTL selectable,encoder-2,,,,false,,6
+7I85,TB3,18,/QA2,input,RS-422 / TTL selectable,encoder-2,,,,false,,6
+7I85,TB3,19,GND,power,5 V,,,,,false,,6
+7I85,TB3,20,QB2,input,RS-422 / TTL selectable,encoder-2,,,,false,,6
+7I85,TB3,21,/QB2,input,RS-422 / TTL selectable,encoder-2,,,,false,,6
+7I85,TB3,22,+5V,power,5 V,,,,,false,,6
+7I85,TB3,23,IDX2,input,RS-422 / TTL selectable,encoder-2,,,,false,,6
+7I85,TB3,24,/IDX2,input,RS-422 / TTL selectable,encoder-2,,,,false,,6
+7I85,TB2,1,QA3,input,RS-422 / TTL selectable,encoder-3,,,,false,,7
+7I85,TB2,2,/QA3,input,RS-422 / TTL selectable,encoder-3,,,,false,,7
+7I85,TB2,3,GND,power,5 V,,,,,false,,7
+7I85,TB2,4,QB3,input,RS-422 / TTL selectable,encoder-3,,,,false,,7
+7I85,TB2,5,/QB3,input,RS-422 / TTL selectable,encoder-3,,,,false,,7
+7I85,TB2,6,+5V,power,5 V,,,,,false,,7
+7I85,TB2,7,IDX3,input,RS-422 / TTL selectable,encoder-3,,,,false,,7
+7I85,TB2,8,/IDX3,input,RS-422 / TTL selectable,encoder-3,,,,false,,7
+7I85,TB2,9,GND,power,5 V,,,,,false,,7
+7I85,TB2,10,GND,power,5 V,,,,,false,,7
+7I85,TB2,11,RX0,input,RS-422,serial-0,,,,false,,7
+7I85,TB2,12,/RX0,input,RS-422,serial-0,,,,false,,7
+7I85,TB2,13,TX0,output,RS-422,serial-0,,,,false,,7
+7I85,TB2,14,/TX0,output,RS-422,serial-0,,,,false,,7
+7I85,TB2,15,+5V,power,5 V,,,,,false,,7
+7I85,TB2,16,+5V,power,5 V,,,,,false,,7
+7I85,TB2,17,GND,power,5 V,,,,,false,,7
+7I85,TB2,18,GND,power,5 V,,,,,false,,7
+7I85,TB2,19,RX1,input,RS-422,serial-1,,,,false,,7
+7I85,TB2,20,/RX1,input,RS-422,serial-1,,,,false,,7
+7I85,TB2,21,TX1,output,RS-422,serial-1,,,,false,,7
+7I85,TB2,22,/TX1,output,RS-422,serial-1,,,,false,,7
+7I85,TB2,23,+5V,power,5 V,,,,,false,,7
+7I85,TB2,24,+5V,power,5 V,,,,,false,,7
+7I85,TB1,1,GND,power,5 V,,,,,false,,8
+7I85,TB1,2,GND,power,5 V,,,,,false,,8
+7I85,TB1,3,RX2,input,RS-422,serial-2,,,,false,7I84U; HostMot2 channel 4,8
+7I85,TB1,4,/RX2,input,RS-422,serial-2,,,,false,7I84U; HostMot2 channel 4,8
+7I85,TB1,5,TX2,output,RS-422,serial-2,,,,false,7I84U; HostMot2 channel 4,8
+7I85,TB1,6,/TX2,output,RS-422,serial-2,,,,false,7I84U; HostMot2 channel 4,8
+7I85,TB1,7,+5V,power,5 V,,,,,false,,8
+7I85,TB1,8,+5V,power,5 V,,,,,false,,8
+7I85,TB1,9,GND,power,5 V,,,,,false,,8
+7I85,TB1,10,GND,power,5 V,,,,,false,,8
+7I85,TB1,11,RX3,input,RS-422,serial-3,,,,false,7I84; HostMot2 channel 5,8
+7I85,TB1,12,/RX3,input,RS-422,serial-3,,,,false,7I84; HostMot2 channel 5,8
+7I85,TB1,13,TX3,output,RS-422,serial-3,,,,false,7I84; HostMot2 channel 5,8
+7I85,TB1,14,/TX3,output,RS-422,serial-3,,,,false,7I84; HostMot2 channel 5,8
+7I85,TB1,15,+5V,power,5 V,,,,,false,,8
+7I85,TB1,16,+5V,power,5 V,,,,,false,,8
+7I85,TB1,17,GND,power,5 V,,,,,false,,8
+7I85,TB1,18,GND,power,5 V,,,,,false,,8
+7I85,TB1,19,RX4,input,RS-422,serial-4,,,,false,7I73; HostMot2 channel 6,8
+7I85,TB1,20,/RX4,input,RS-422,serial-4,,,,false,7I73; HostMot2 channel 6,8
+7I85,TB1,21,TX4,output,RS-422,serial-4,,,,false,7I73; HostMot2 channel 6,8
+7I85,TB1,22,/TX4,output,RS-422,serial-4,,,,false,7I73; HostMot2 channel 6,8
+7I85,TB1,23,+5V,power,5 V,,,,,false,,8
+7I85,TB1,24,+5V,power,5 V,,,,,false,,8
+7I85,P1-DB25-HOST,1,RX4,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,2,RX3,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,3,RX2,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,4,RX1,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,5,RX0,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,6,TX0,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,7,ENCMUX,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,8,MENCA0,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,9,MENCB0,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,10,MIDX0,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,11,MENCA1,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,12,MENCB1,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,13,MIDX1,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,14,TX4,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,15,TX3,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,16,TX2,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,17,TX1,bidirectional,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,18,GND,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,19,GND,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,20,GND,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,21,GND,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,22,GND / 5V,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,23,GND / 5V,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,24,GND / 5V,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-DB25-HOST,25,GND / 5V,power,FPGA daughtercard interface,,,,,false,Connects to 7I76EU P1,4
+7I85,P1-POWER,1,GND,power,5 V common,,,,,false,,5
+7I85,P1-POWER,2,+5V,power,5 VDC,,,,,false,,5
