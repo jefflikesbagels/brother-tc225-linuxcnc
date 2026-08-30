@@ -1,0 +1,16 @@
+# Editors
+*~
+*.swp
+*.swo
+
+# Python generated files
+__pycache__/
+*.pyc
+*.pyo
+
+# Temporary/log files
+*.log
+*.tmp
+
+# Codex local state
+.codex/

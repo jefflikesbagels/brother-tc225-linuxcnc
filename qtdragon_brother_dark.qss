@@ -1,0 +1,89 @@
+QWidget {
+    background: #0B0F14;
+    color: #E8EEF5;
+    font-family: "DejaVu Sans";
+    font-size: 14px;
+}
+
+QFrame[card="true"] {
+    background: #121821;
+    border: 1px solid #2A3547;
+    border-radius: 18px;
+}
+
+QLabel {
+    color: #E8EEF5;
+}
+
+QLabel#lbl_x,
+QLabel#lbl_y,
+QLabel#lbl_z {
+    font-size: 44px;
+    font-weight: 700;
+    color: #F3F7FB;
+}
+
+QLabel#lbl_wcs,
+QLabel#lbl_tool,
+QLabel#lbl_rpm,
+QLabel#lbl_program,
+QLabel#lbl_context_title {
+    color: #A9B4C2;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+QPushButton {
+    background: #1A2230;
+    color: #E8EEF5;
+    border: 1px solid #2A3547;
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-weight: 600;
+}
+
+QPushButton:hover {
+    border: 1px solid #0E5AA7;
+    background: #1E2A3B;
+}
+
+QPushButton[active="true"] {
+    background: #0E5AA7;
+    border: 1px solid #2E7CC7;
+    color: #FFFFFF;
+}
+
+QProgressBar {
+    background: #111722;
+    border: 1px solid #2A3547;
+    border-radius: 10px;
+    text-align: center;
+    min-height: 18px;
+    max-height: 18px;
+}
+
+QProgressBar::chunk {
+    background: #0E5AA7;
+    border-radius: 9px;
+}
+
+QLineEdit,
+QPlainTextEdit {
+    background: #0F141D;
+    color: #E8EEF5;
+    border: 1px solid #2A3547;
+    border-radius: 12px;
+    padding: 8px 10px;
+}
+
+QWidget[state="on"] {
+    background: #2E9E5B;
+    border: 1px solid #55C47F;
+    border-radius: 10px;
+}
+
+QWidget[state="off"] {
+    background: #3A4658;
+    border: 1px solid #4A5568;
+    border-radius: 10px;
+}
