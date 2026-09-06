@@ -8,8 +8,8 @@ board,signal,description
 7i76EU,input_06,Z+ Limit Switch
 7i76EU,input_07,Z- Limit Switch
 7i76EU,input_08,Z  Home  Switch
-7i76EU,input_09,ATC Zero Switch
-7i76EU,input_10,ATC Zone Switch
+7i76EU,input_09,Z ATC Tool Change Position
+7i76EU,input_10,ATC Carousel Zero/Zone Switch
 7i76EU,input_11,ATC Tool # BCD1
 7i76EU,input_12,ATC Tool # BCD2
 7i76EU,input_13,ATC Tool # BCD3
@@ -21,28 +21,28 @@ board,signal,description
 7i76EU,input_19,Unused
 7i76EU,input_20,Unused
 7i76EU,input_21,Unused
-7i76EU,input_22,Unused
-7i76EU,input_23,Unused
+7i76EU,input_22,Lube Level
+7i76EU,input_23,Lube Alarm
 7i76EU,input_24,Unused
 7i76EU,input_25,Unused
 7i76EU,input_26,Unused
-7i76EU,input_27,Unused
-7i76EU,input_28,Unused
-7i76EU,input_29,Unused
-7i76EU,input_30,Lube Level
-7i76EU,input_31,Lube Alarm
+7i76EU,input_27,Spindle Drive Ready
+7i76EU,input_28,Spindle Speed Reached
+7i76EU,input_29,Spindle Drive Fault 1
+7i76EU,input_30,Spindle Drive Fault 2
+7i76EU,input_31,Spindle Accurate Stop In Place
 7i76EU,output_00,MCC Enable
 7i76EU,output_01,Servo Enable
-7i76EU,output_02,Unused
-7i76EU,output_03,Unused
-7i76EU,output_04,Coolant Pump On
-7i76EU,output_05,Coolant Valve Open
-7i76EU,output_06,Washdown Gun Valve Open
-7i76EU,output_07,Unused
+7i76EU,output_02,Coolant Pump On
+7i76EU,output_03,Spindle Enable
+7i76EU,output_04,Spindle Reverse
+7i76EU,output_05,Spindle Orient
+7i76EU,output_06,Spindle Rigid Tap
+7i76EU,output_07,Spindle Misc.
 7i76EU,output_08,Lube On
 7i76EU,output_09,Z-Brake Release
 7i76EU,output_10,Work Light Enable
-7i76EU,output_11,Unused
+7i76EU,output_11,Coolant Valve Flood/Gun Switch
 7i76EU,output_12,ATC Rotate CCW
 7i76EU,output_13,ATC Free
 7i76EU,output_14,ATC Rotate CW

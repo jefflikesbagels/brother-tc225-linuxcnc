@@ -1,4 +1,4 @@
-# HMI button mapping; review overlay, not loaded automatically.
+# HMI button mapping; included by Brother_TC225.hal following operator review.
 # Load after tc225-io.hal. Buttons assumed momentary, active-high.
 # Jog selects MANUAL only; no axis movement is commanded.
 # Single Block selects STEP on Cycle Start; selecting it during a run does not pause execution.
@@ -8,7 +8,6 @@ setp debounce.0.delay 14
 loadrt toggle2nist names=hmi-optional-stop
 loadrt flipflop names=hmi-light,hmi-pump,hmi-valve,hmi-single-block,cycle-run,cycle-resume,cycle-step
 loadrt not names=hmi-disabled,cycle-start-released,cycle-continuous
-loadrt and2 names=cycle-allowed,cycle-normal,cycle-run-ready,cycle-resume-ready,cycle-step-mode,cycle-step-ready
 loadrt or2 names=cycle-stopped-led,cycle-reset-stop,cycle-reset-disabled
 addf debounce.0 servo-thread
 addf hmi-disabled servo-thread
@@ -40,7 +39,7 @@ net hmi-button-1-led <= halui.mode.is-auto
 net hmi-button-2-pressed => halui.mode.manual
 net hmi-button-2-led <= halui.mode.is-manual
 net hmi-button-3-pressed => halui.mode.mdi
-net hmi-button-3-led <= halui.mode.is-mdi
+# MDI-mode is sourced by halui.mode.is-mdi in tc225-motion.hal.
 net hmi-button-4-pressed => hmi-optional-stop.in
 net hmi-button-4-led <= halui.program.optional-stop.is-on => hmi-optional-stop.is-on
 net hmi-optional-stop-on <= hmi-optional-stop.on => halui.program.optional-stop.on
@@ -50,21 +49,23 @@ net hmi-light-inverse <= hmi-light.out-not => hmi-light.data
 net hmi-disabled => hmi-light.reset
 net work-light-enable <= hmi-light.out
 # LED 5 is connected to work-light-enable in tc225-io.hal.
-net hmi-button-6-pressed => hmi-pump.clk
+net hmi-button-8-pressed => hmi-pump.clk
 net hmi-pump-inverse <= hmi-pump.out-not => hmi-pump.data
 net hmi-disabled => hmi-pump.reset
 net coolant-pump-on <= hmi-pump.out
-# LED 6 is connected to coolant-pump-on in tc225-io.hal.
+# LED 8 is connected to coolant-pump-on in tc225-io.hal.
 net hmi-button-7-pressed => hmi-single-block.clk
 net hmi-single-block-inverse <= hmi-single-block.out-not => hmi-single-block.data
 net hmi-disabled => hmi-single-block.reset
 net single-block-selected <= hmi-single-block.out
 # LED 7 is connected to single-block-selected in tc225-io.hal.
-net hmi-button-8-pressed => hmi-valve.clk
+net hmi-button-6-pressed => hmi-valve.clk
 net hmi-valve-inverse <= hmi-valve.out-not => hmi-valve.data
 net hmi-disabled => hmi-valve.reset
-net coolant-valve-open <= hmi-valve.out
-# LED 8 is connected to coolant-valve-open in tc225-io.hal.
+# Off selects flood (NC); on selects washdown gun (NO).
+# Machine disable resets to flood selection; pump control remains separate.
+net coolant-valve-flood-gun-switch <= hmi-valve.out
+# LED 6 follows the selector: lit means washdown gun selected.
 
 # Cycle controls: sample routing on the debounced rising edge and hold requests
 # until release, so HALUI can observe them without rerouting a held press.
@@ -96,7 +97,7 @@ net cycle-idle => cycle-stopped-led.in0
 net cycle-paused => cycle-stopped-led.in1
 net cycle-stop-led <= cycle-stopped-led.out
 net cycle-start-released => cycle-reset-stop.in0
-net cycle-stop-button => cycle-reset-stop.in1
+net cycle-stop-pressed => cycle-reset-stop.in1
 net cycle-reset-request <= cycle-reset-stop.out
 net cycle-reset-request => cycle-reset-disabled.in0
 net hmi-disabled => cycle-reset-disabled.in1

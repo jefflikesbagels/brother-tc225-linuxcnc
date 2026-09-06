@@ -74,7 +74,7 @@ class HandlerClass(QtCore.QObject):
         self._init_defaults()
 
     def _load_stylesheet(self):
-        qss_path = os.path.join(self.PATHS.CONFIGPATH, "qtdragon_brother_dark.qss")
+        qss_path = os.path.join(self.PATHS.CONFIGPATH, "brother_tc225_dark.qss")
         if os.path.exists(qss_path):
             with open(qss_path, "r", encoding="utf-8") as f:
                 self.w.setStyleSheet(f.read())

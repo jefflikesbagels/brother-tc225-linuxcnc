@@ -16,6 +16,7 @@ loadrt hostmot2
 loadrt hm2_eth board_ip="192.168.1.121" config="num_encoders=6 num_pwmgens=0 num_stepgens=5 sserial_port_0=0xxx000x"
 setp    hm2_7i76e.0.watchdog.timeout_ns 5000000
 loadrt pid names=pid.x,pid.y,pid.z,pid.s
+loadrt and2 names=mcc-power-ok,cycle-allowed,cycle-normal,cycle-run-ready,cycle-resume-ready,cycle-step-mode,cycle-step-ready
 loadrt classicladder_rt numPhysInputs=15 numPhysOutputs=15 numS32in=10 numS32out=10 numFloatIn=10 numFloatOut=10 numBits=50 numWords=50
 
 addf hm2_7i76e.0.read          servo-thread
@@ -25,6 +26,7 @@ addf pid.x.do-pid-calcs       servo-thread
 addf pid.y.do-pid-calcs       servo-thread
 addf pid.z.do-pid-calcs       servo-thread
 addf pid.s.do-pid-calcs       servo-thread
+addf mcc-power-ok             servo-thread
 addf classicladder.0.refresh servo-thread
 addf hm2_7i76e.0.write         servo-thread
 setp hm2_7i76e.0.dpll.01.timer-us -50
@@ -32,9 +34,8 @@ setp hm2_7i76e.0.stepgen.timer-number 1
 
 # 7I85 encoder observation signals
 #
-# These signals expose the four requested encoder channels for diagnostics.
-# They are intentionally not connected to joint or spindle feedback until
-# scale, direction, index behavior, and closed-loop design are verified.
+# X/Y/Z encoder channels remain diagnostic. Encoder 03 is connected to the
+# spindle feedback pins in the motion HAL after scale verification.
 
 net x-encoder-position       <= hm2_7i76e.0.encoder.00.position
 net x-encoder-raw-count      <= hm2_7i76e.0.encoder.00.rawcounts
@@ -42,6 +43,14 @@ net y-encoder-position       <= hm2_7i76e.0.encoder.01.position
 net y-encoder-raw-count      <= hm2_7i76e.0.encoder.01.rawcounts
 net z-encoder-position       <= hm2_7i76e.0.encoder.02.position
 net z-encoder-raw-count      <= hm2_7i76e.0.encoder.02.rawcounts
-net spindle-encoder-position <= hm2_7i76e.0.encoder.03.position
 net spindle-encoder-raw-count <= hm2_7i76e.0.encoder.03.rawcounts
+setp hm2_7i76e.0.encoder.03.position-scale [SPINDLE_0]ENCODER_SCALE
+net spindle-revs             <= hm2_7i76e.0.encoder.03.position
+net spindle-vel-fb-rps       <= hm2_7i76e.0.encoder.03.velocity
+net spindle-index-enable     <=> hm2_7i76e.0.encoder.03.index-enable
 
+# MCC confirmation is read separately from the MCC command.  Consumers that
+# need confirmed cabinet power must use mcc-power-ok, not machine-is-enabled.
+net machine-is-enabled => mcc-power-ok.in0
+net mcc-status          => mcc-power-ok.in1
+net mcc-power-ok        <= mcc-power-ok.out

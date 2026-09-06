@@ -189,13 +189,33 @@ net spindle-cw                 <=  spindle.0.forward
 net spindle-ccw                <=  spindle.0.reverse
 net spindle-brake              <=  spindle.0.brake
 net spindle-revs               =>  spindle.0.revs
-net spindle-at-speed           =>  spindle.0.at-speed
+net spindle-speed-reached     =>  spindle.0.at-speed
 net spindle-vel-fb-rps         =>  spindle.0.speed-in
 net spindle-index-enable      <=>  spindle.0.index-enable
 
+# ---pulse/direction spindle command on the fourth 7I76EU stepgen---
+# Stepgen 03 is the fourth configured HostMot2 stepgen.  Its signed velocity
+# command produces T2 pulse frequency and direction.  The drive's T2 E1.22
+# pulse/revolution setting must match [SPINDLE_0]STEP_SCALE.
+setp   hm2_7i76e.0.stepgen.03.dirsetup        [SPINDLE_0]DIRSETUP
+setp   hm2_7i76e.0.stepgen.03.dirhold         [SPINDLE_0]DIRHOLD
+setp   hm2_7i76e.0.stepgen.03.steplen         [SPINDLE_0]STEPLEN
+setp   hm2_7i76e.0.stepgen.03.stepspace       [SPINDLE_0]STEPSPACE
+setp   hm2_7i76e.0.stepgen.03.position-scale  [SPINDLE_0]STEP_SCALE
+setp   hm2_7i76e.0.stepgen.03.step_type       0
+setp   hm2_7i76e.0.stepgen.03.control-type    1
+setp   hm2_7i76e.0.stepgen.03.maxaccel        [SPINDLE_0]STEPGEN_MAXACCEL
+setp   hm2_7i76e.0.stepgen.03.maxvel          [SPINDLE_0]MAX_VELOCITY
+
+# Keep the hardware stepgen available while the machine is enabled so a
+# normal spindle stop is a commanded zero velocity.  Drive run/enable remains
+# a separate interlocked signal on 7I76EU output 03.
+net spindle-vel-cmd-rps     => hm2_7i76e.0.stepgen.03.velocity-cmd
+net mcc-power-ok            => hm2_7i76e.0.stepgen.03.enable
+
 # ---Setup spindle at speed signals---
 
-sets spindle-at-speed true
+# Spindle at-speed is supplied by the drive's mapped input 28.
 
 
 #******************************

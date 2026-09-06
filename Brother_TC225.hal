@@ -3,5 +3,5 @@ source tc225-hardware.hal
 source tc225-io.hal
 source tc225-motion.hal
 
-# HMI actions and new I/O mappings require operator review before activation.
-# source tc225-hmi.hal
+# HMI actions enabled following operator review.
+source tc225-hmi.hal

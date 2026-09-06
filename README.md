@@ -113,7 +113,7 @@ The active display is the custom QtVCP screen `brother_tc225`:
 
 - [`brother_tc225.ui`](qtvcp/screens/brother_tc225/brother_tc225.ui)
 - [`brother_tc225_handler.py`](qtvcp/screens/brother_tc225/brother_tc225_handler.py)
-- [`qtdragon_brother_dark.qss`](qtdragon_brother_dark.qss)
+- [`brother_tc225_dark.qss`](brother_tc225_dark.qss)
 
 The screen is a work in progress. Several pages and indicators are placeholders
 and must not be interpreted as verified machine state until connected to real
