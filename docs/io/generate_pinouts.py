@@ -103,27 +103,74 @@ def make_7i84(board, host_channel):
 
 def make_7i73():
     rows = []
-    p1 = ["GND", "GND", "KEY0", "KEY1", "KEY2", "KEY3", "KEY4", "KEY5",
-          "KEY6", "KEY7", "KEY8", "KEY9", "KEY10", "KEY11", "KEY12", "KEY13",
-          "KEY14", "KEY15", "GND", "RES", "RES", "RES", "RES", "GND", "+5V",
-          "RES", "GND", "+5V", "LCD11 (VEE)", "LCD10 (RS)", "LCD9 (R/W)",
-          "LCD8 (E)", "LCD0 (OUT2)", "LCD1 (OUT3)", "LCD2 (OUT4)",
-          "LCD3 (OUT5)", "LCD4", "LCD5", "LCD6", "LCD7"]
+    # Hardware mode for this machine: no keypad and no LCD
+    # (W5=DOWN, W6=DOWN, W7=DOWN).  In this mode P1's former keypad/LCD
+    # pins become ordinary I/O.  The signal names below follow the manual's
+    # no-keypad/no-LCD option table (manual page 6).
+    p1 = ["GND", "GND", "OUTPUT10", "OUTPUT11", "OUTPUT12", "OUTPUT13",
+          "OUTPUT14", "OUTPUT15", "OUTPUT16", "OUTPUT17", "INPUT16",
+          "INPUT17", "INPUT18", "INPUT19", "INPUT20", "INPUT21", "INPUT22",
+          "INPUT23", "GND", "RES", "RES", "RES", "RES", "GND", "+5V",
+          "RES", "GND", "+5V", "OUTPUT21", "OUTPUT20", "OUTPUT19",
+          "OUTPUT18", "OUTPUT2", "OUTPUT3", "OUTPUT4", "OUTPUT5",
+          "OUTPUT6", "OUTPUT7", "OUTPUT8", "OUTPUT9"]
     for pin, signal in enumerate(p1, 1):
-        direction = "reserved" if signal == "RES" else "power" if signal in ("GND", "+5V") else "input" if 11 <= pin <= 18 else "output"
-        rows.append(row("7I73", "P1", pin, signal, direction, "keypad/LCD/5 V",
-                        notes="Function depends on keypad/LCD hardware mode", page="5"))
+        direction = ("reserved" if signal == "RES" else
+                     "power" if signal in ("GND", "+5V") else
+                     "input" if signal.startswith("INPUT") else "output")
+        channel = (f"input-{int(signal[5:]):02d}" if signal.startswith("INPUT") else
+                   f"output-{int(signal[6:]):02d}" if signal.startswith("OUTPUT") else "")
+        electrical = ("5 V / common" if direction == "power" else
+                      "reserved" if direction == "reserved" else
+                      "MPG pendant I/O")
+        notes = "No keypad/LCD mode: W5=DOWN, W6=DOWN, W7=DOWN."
+        if signal.startswith("INPUT"):
+            notes += " Former KEY8-KEY15 pin; 10K pull-up per manual."
+        elif signal.startswith("OUTPUT"):
+            notes += " Former keypad/LCD pin reassigned as a general output."
+            if signal == "OUTPUT21":
+                notes += " LCD11-derived output has the manual's 1 mS RC filter and 1K series resistance."
+        rows.append(row("7I73", "P1", pin, signal, direction, electrical,
+                        channel, notes=notes, page="5"))
     p2 = ["GND", "GND", "IN0", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "IN7",
           "AVDD", "AVDD", "GND", "IN8", "IN9", "IN10", "IN11", "IN12", "IN13",
           "IN14", "IN15", "GND", "OUT0", "GND", "OUT1", "GND", "/COMM", "/FAULT",
           "3.3V", "GND", "OD0", "+5V", "OD1", "+5V"]
     for pin, signal in enumerate(p2, 1):
         direction = "input" if signal.startswith("IN") else "power" if signal in ("GND", "AVDD", "3.3V", "+5V") else "output"
-        rows.append(row("7I73", "P2", pin, signal, direction, "pendant I/O", page="7"))
+        channel = ""
+        notes = ""
+        if signal.startswith("IN"):
+            number = int(signal[2:])
+            channel = f"input-{number:02d}"
+            notes = "Digital pendant input."
+            if number < 8:
+                notes += " Also analog-capable in supported software modes."
+            else:
+                notes += " 5 V tolerant and available for MPG encoder inputs."
+            if number == 8:
+                signal = "MPG0_A"
+                channel = "encoder-0-a"
+                notes = "Single-MPG setup: encoder 0 A phase; also readable as input-08."
+            elif number == 9:
+                signal = "MPG0_B"
+                channel = "encoder-0-b"
+                notes = "Single-MPG setup: encoder 0 B phase; also readable as input-09."
+            elif number >= 10:
+                notes += " Unused by the single-MPG setup; available for additional encoder channels."
+        elif signal in ("OUT0", "OUT1"):
+            channel = f"output-{int(signal[3:]):02d}"
+            notes = "Pendant output."
+        elif signal in ("OD0", "OD1"):
+            notes = "Open-drain pendant output."
+        elif signal in ("/COMM", "/FAULT"):
+            notes = "7I73 communication/status output."
+        rows.append(row("7I73", "P2", pin, signal, direction, "MPG pendant I/O",
+                        channel, notes=notes, page="7"))
     for pin, signal in enumerate(["RX-", "RX+", "TX-", "GND", "GND", "TX+", "+5V", "+5V"], 1):
         direction = "power" if signal in ("GND", "+5V") else "input" if signal.startswith("RX") else "output"
         rows.append(row("7I73", "J1", pin, signal, direction, "RS-422 / 5 V power",
-                        "smart-serial", notes="7I85 serial 4; HostMot2 channel 6", page="8"))
+                        "smart-serial", notes="7I85 serial 4; HostMot2 channel 6. Set W10/W11 UP when this is the serial endpoint.", page="8"))
     write("board-pinouts/7i73-pinout.csv", rows)
 
 
@@ -168,23 +215,9 @@ def make_7i76eu():
     write("board-pinouts/7i76eu-pinout.csv", rows)
 
 
-make_7i76eu()
-make_7i85()
-make_7i84("7I84", 5)
-make_7i84("7I84U", 4)
-make_7i73()
-
-write("machine/terminal-assignments.csv", [], ["board_instance", "connector", "pin",
-      "board_signal", "hostmot_channel", "hal_pin", "hal_signal", "machine_function",
-      "connected_device", "device_terminal", "wire_label", "normal_state", "active_state",
-      "safe_state", "classicladder_address", "verified", "notes"])
-write("machine/smart-serial.csv", [
-    ["7I76EU", "7I85", "P1", "serial-2", "TB1 pins 3-8", 0, 4, "7I84U", 0,
-     "planned / previously reported disconnected", "false", "FANUC robot I/O"],
-    ["7I76EU", "7I85", "P1", "serial-3", "TB1 pins 11-16", 0, 5, "7I84", 0,
-     "not detected during last scan", "false", "front HMI digital I/O"],
-    ["7I76EU", "7I85", "P1", "serial-4", "TB1 pins 19-24", 0, 6, "7I73", 0,
-     "not detected during last scan", "false", "HMI MPG pendant"],
-], ["host_board", "expansion_board", "expansion_connector", "serial_connector",
-    "serial_terminals", "hostmot_port", "hostmot_channel", "remote_board",
-    "software_mode", "current_status", "verified", "notes"])
+if __name__ == "__main__":
+    make_7i76eu()
+    make_7i85()
+    make_7i84("7I84", 5)
+    make_7i84("7I84U", 4)
+    make_7i73()

@@ -158,8 +158,9 @@ remain dashes. No spindle/feed commands or physical feedback connections are mad
 
 Run uses the lower 450-pixel area for a read-only Auto Program text view. Edit,
 immediately next to Run, shows the same program text with the embedded keyboard.
-Open selects a plain-text program; Save writes the selected file; Save As chooses
-a new file. Undo and Redo affect the editor. Unsaved text is marked in both views,
+Open selects a plain-text program; Close clears the active editor buffer without
+deleting its source file; Save writes the selected file; Save As chooses a new file.
+Undo and Redo affect the editor. Unsaved text is marked in both views,
 and opening another file or exiting asks before discarding it. These files are
 not loaded into LinuxCNC or executed. The 3D illustration remains independent.
 

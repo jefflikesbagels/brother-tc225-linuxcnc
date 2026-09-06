@@ -1,0 +1,24 @@
+Peripheral device interface
+
+Connector number CRM79
+
+01 | SDI 101 33 | SDO 101
+02 | soito2 | 19 [ soicomi | 34 | spo 102
+03 | soi1o3_| 20 | svicome | 35 | sD0 103
+04 | soiioa | 21 | sp0 120 | 36 | sD0 104
+0s | soitos | 22 | soisi7 | 37 | sO 105
+06 | soiios | 23 | soitis | 38 | SDO 106
+o7 [ soito7 | 24 | spitia [39 | sD0 107
+os | soitos | 25 [ spi120 | 40 | SD0 108
+09 [ soiio9 | 26 | spo 17 | 41 [ sD0 109
+io | sono [27 | soot | 42 | spo 10
+at [ sori | 28 | spo ne | 43 | spo nt
+12 | soin2 | 29 ov 44 [ sD0 112
+13 | soins | 30 ov 45 [ SD0 113
+14 | sons [31 | 24 | 46 | soo 14
+15 | sons [32 | 24e | 47 | soo ns
+16 | sone 48 [ SDO 116
+zi ow 49 | 24E
+
+18 | wv 50 | 24E
+

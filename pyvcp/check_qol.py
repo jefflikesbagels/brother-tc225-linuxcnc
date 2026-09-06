@@ -94,6 +94,25 @@ class QualityOfLifeTests(unittest.TestCase):
         self.assertEqual((self.folder/'copy.ngc').read_text(), 'M2\n')
         self.assertIs(self.editor.focus_target(), self.editor.editor)
 
+    def test_close_clears_active_buffer_and_prompts_for_dirty_text(self):
+        path = self.folder/'close.ngc'
+        path.write_text('G0 X1\nM2\n')
+        self.assertTrue(self.editor.load(path))
+        self.assertTrue(self.editor.close_file())
+        self.assertIsNone(self.editor.path)
+        self.assertEqual(self.editor.editor.get('1.0', 'end-1c'), '')
+        self.assertEqual(path.read_text(), 'G0 X1\nM2\n')
+
+        self.assertTrue(self.editor.load(path))
+        self.edit('changed\n')
+        with patch('program_editor.messagebox.askyesnocancel', return_value=None):
+            self.assertFalse(self.editor.close_file())
+        self.assertTrue(self.editor.dirty)
+        with patch('program_editor.messagebox.askyesnocancel', return_value=False):
+            self.assertTrue(self.editor.close_file())
+        self.assertFalse(self.editor.dirty)
+        self.assertEqual(path.read_text(), 'G0 X1\nM2\n')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -23,7 +23,7 @@ class ProgramEditor:
         self.run_frame=None
         self.set_target=set_target
         bar=tk.Frame(parent,bg=BG);bar.pack(fill='x',pady=8)
-        for name,callback in [('Open',self.open_dialog),('Save',self.save),('Save As',self.save_as),('Undo',self.undo),('Redo',self.redo),('Recover',self.recover)]:
+        for name,callback in [('Open',self.open_dialog),('Close',self.close_file),('Save',self.save),('Save As',self.save_as),('Undo',self.undo),('Redo',self.redo),('Recover',self.recover)]:
             tk.Button(bar,text=name,command=callback,bg=BLUE,fg=FG,relief='flat',pady=10).pack(side='left',padx=4)
         self.caption=tk.Label(parent,text='No program selected',bg=BG,fg=DIM,anchor='w')
         self.caption.pack(fill='x',pady=6)
@@ -190,6 +190,26 @@ class ProgramEditor:
         if not folder.exists():folder=pathlib.Path.home()
         self.browser.show(folder,self.recent,saving=True,name=self.path.name if self.path else 'program.ngc')
         return False
+
+    def close_file(self):
+        """Close the editor buffer without deleting or changing the source file."""
+        if self.dirty:
+            name=self.path.name if self.path else 'this program'
+            choice=messagebox.askyesnocancel('Close program',f'Save changes to {name} before closing?')
+            if choice is None:return False
+            if choice:
+                if not self.save():return False
+            else:
+                self.cancel_recovery_timer()
+                try:self.storage.clear_recovery()
+                except OSError as error:
+                    messagebox.showerror('Close program',str(error));return False
+        self.cancel_recovery_timer()
+        self.editor.delete('1.0','end')
+        self.editor.edit_reset();self.editor.edit_modified(False)
+        self.path=None;self.disk_hash=None;self.dirty=False;self.active_line=None
+        self.refresh()
+        return True
 
     def undo(self):
         try:self.editor.edit_undo()

@@ -1,0 +1,147 @@
+board,signal,description
+7i76EU,input_00,X+ Limit Switch
+7i76EU,input_01,X- Limit Switch
+7i76EU,input_02,X  Home  Switch
+7i76EU,input_03,Y+ Limit Switch
+7i76EU,input_04,Y- Limit Switch
+7i76EU,input_05,Y  Home  Switch
+7i76EU,input_06,Z+ Limit Switch
+7i76EU,input_07,Z- Limit Switch
+7i76EU,input_08,Z  Home  Switch
+7i76EU,input_09,ATC Zero Switch
+7i76EU,input_10,ATC Zone Switch
+7i76EU,input_11,ATC Tool # BCD1
+7i76EU,input_12,ATC Tool # BCD2
+7i76EU,input_13,ATC Tool # BCD3
+7i76EU,input_14,ATC Tool # BCD4
+7i76EU,input_15,ATC Tool Decel
+7i76EU,input_16,E-Stop Status
+7i76EU,input_17,MCC Status
+7i76EU,input_18,Unused
+7i76EU,input_19,Unused
+7i76EU,input_20,Unused
+7i76EU,input_21,Unused
+7i76EU,input_22,Unused
+7i76EU,input_23,Unused
+7i76EU,input_24,Unused
+7i76EU,input_25,Unused
+7i76EU,input_26,Unused
+7i76EU,input_27,Unused
+7i76EU,input_28,Unused
+7i76EU,input_29,Unused
+7i76EU,input_30,Lube Level
+7i76EU,input_31,Lube Alarm
+7i76EU,output_00,MCC Enable
+7i76EU,output_01,Servo Enable
+7i76EU,output_02,Unused
+7i76EU,output_03,Unused
+7i76EU,output_04,Coolant Pump On
+7i76EU,output_05,Coolant Valve Open
+7i76EU,output_06,Washdown Gun Valve Open
+7i76EU,output_07,Unused
+7i76EU,output_08,Lube On
+7i76EU,output_09,Z-Brake Release
+7i76EU,output_10,Work Light Enable
+7i76EU,output_11,Unused
+7i76EU,output_12,ATC Rotate CCW
+7i76EU,output_13,ATC Free
+7i76EU,output_14,ATC Rotate CW
+7i76EU,output_15,Unused
+
+7i84U,input_00,Robot Input 00
+7i84U,input_01,Robot Input 01
+7i84U,input_02,Robot Input 02
+7i84U,input_03,Robot Input 03
+7i84U,input_04,Robot Input 04
+7i84U,input_05,Robot Input 05
+7i84U,input_06,Robot Input 06
+7i84U,input_07,Robot Input 07
+7i84U,input_08,Robot Input 08
+7i84U,input_09,Robot Input 09
+7i84U,input_10,Robot Input 10
+7i84U,input_11,Robot Input 11
+7i84U,input_12,Robot Input 12
+7i84U,input_13,Robot Input 13
+7i84U,input_14,Robot Input 14
+7i84U,input_15,Robot Input 15
+7i84U,input_16,Robot Input 16
+7i84U,input_17,Robot Input 17
+7i84U,input_18,Robot Input 18
+7i84U,input_19,Robot Input 19
+7i84U,input_20,Robot Input 20
+7i84U,input_21,Robot Input 21
+7i84U,input_22,Robot Input 22
+7i84U,input_23,Robot Input 23
+7i84U,input_24,Robot Input 24
+7i84U,input_25,Robot Input 25
+7i84U,input_26,Robot Input 26
+7i84U,input_27,Robot Input 27
+7i84U,input_28,Robot Input 28
+7i84U,input_29,Robot Input 29
+7i84U,input_30,Robot Input 30
+7i84U,input_31,Robot Input 31
+7i84U,output_00,Robot Output 00
+7i84U,output_01,Robot Output 01
+7i84U,output_02,Robot Output 02
+7i84U,output_03,Robot Output 03
+7i84U,output_04,Robot Output 04
+7i84U,output_05,Robot Output 05
+7i84U,output_06,Robot Output 06
+7i84U,output_07,Robot Output 07
+7i84U,output_08,Robot Output 08
+7i84U,output_09,Robot Output 09
+7i84U,output_10,Robot Output 10
+7i84U,output_11,Robot Output 11
+7i84U,output_12,Robot Output 12
+7i84U,output_13,Robot Output 13
+7i84U,output_14,Robot Output 14
+7i84U,output_15,Robot Output 15
+
+7i84,input_00,Rapid Override BCD1
+7i84,input_01,Rapid Override BCD2
+7i84,input_02,Rapid Override BCD3
+7i84,input_03,Rapid Override BCD4
+7i84,input_04,Feedrate Override BCD1
+7i84,input_05,Feedrate Override BCD2
+7i84,input_06,Feedrate Override BCD3
+7i84,input_07,Feedrate Override BCD4
+7i84,input_08,Spindle Override BCD1
+7i84,input_09,Spindle Override BCD2
+7i84,input_10,Spindle Override BCD3
+7i84,input_11,Spindle Override BCD4
+7i84,input_12,Cycle Start Button
+7i84,input_13,Cycle Stop Button
+7i84,input_14,Servo Enable Button
+7i84,input_15,Unused
+7i84,input_16,HMI Button 1
+7i84,input_17,HMI Button 2
+7i84,input_18,HMI Button 3
+7i84,input_19,HMI Button 4
+7i84,input_20,HMI Button 5
+7i84,input_21,HMI Button 6
+7i84,input_22,HMI Button 7
+7i84,input_23,HMI Button 8
+7i84,input_24,Unused
+7i84,input_25,Unused
+7i84,input_26,Unused
+7i84,input_27,Unused
+7i84,input_28,Unused
+7i84,input_29,Unused
+7i84,input_30,Unused
+7i84,input_31,Unused
+7i84,output_00,Stack Light Red
+7i84,output_01,Stack Light Yellow
+7i84,output_02,Stack Light Green
+7i84,output_03,Stack Light Buzzer
+7i84,output_04,Cycle Start LED
+7i84,output_05,Cycle Stop LED
+7i84,output_06,Servo Enabled LED
+7i84,output_07,Unused
+7i84,output_08,HMI Button 1 LED
+7i84,output_09,HMI Button 2 LED
+7i84,output_10,HMI Button 3 LED
+7i84,output_11,HMI Button 4 LED
+7i84,output_12,HMI Button 5 LED
+7i84,output_13,HMI Button 6 LED
+7i84,output_14,HMI Button 7 LED
+7i84,output_15,HMI Button 8 LED

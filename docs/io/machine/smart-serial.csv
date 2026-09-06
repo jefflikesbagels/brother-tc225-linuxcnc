@@ -1,4 +1,0 @@
-host_board,expansion_board,expansion_connector,serial_connector,serial_terminals,hostmot_port,hostmot_channel,remote_board,software_mode,current_status,verified,notes
-7I76EU,7I85,P1,serial-2,TB1 pins 3-8,0,4,7I84U,0,planned / previously reported disconnected,false,FANUC robot I/O
-7I76EU,7I85,P1,serial-3,TB1 pins 11-16,0,5,7I84,0,not detected during last scan,false,front HMI digital I/O
-7I76EU,7I85,P1,serial-4,TB1 pins 19-24,0,6,7I73,0,not detected during last scan,false,HMI MPG pendant

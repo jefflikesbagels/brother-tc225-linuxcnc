@@ -1,0 +1,133 @@
+# HMI button mapping; review overlay, not loaded automatically.
+# Load after tc225-io.hal. Buttons assumed momentary, active-high.
+# Jog selects MANUAL only; no axis movement is commanded.
+# Single Block selects STEP on Cycle Start; selecting it during a run does not pause execution.
+# Output LEDs indicate commanded output state, not independently sensed load operation.
+loadrt debounce cfg=10
+setp debounce.0.delay 14
+loadrt toggle2nist names=hmi-optional-stop
+loadrt flipflop names=hmi-light,hmi-pump,hmi-valve,hmi-single-block,cycle-run,cycle-resume,cycle-step
+loadrt not names=hmi-disabled,cycle-start-released,cycle-continuous
+loadrt and2 names=cycle-allowed,cycle-normal,cycle-run-ready,cycle-resume-ready,cycle-step-mode,cycle-step-ready
+loadrt or2 names=cycle-stopped-led,cycle-reset-stop,cycle-reset-disabled
+addf debounce.0 servo-thread
+addf hmi-disabled servo-thread
+addf hmi-optional-stop servo-thread
+addf hmi-light servo-thread
+addf hmi-pump servo-thread
+addf hmi-valve servo-thread
+addf hmi-single-block servo-thread
+net machine-is-enabled => hmi-disabled.in
+net hmi-disabled <= hmi-disabled.out
+net hmi-button-1 => debounce.0.0.in
+net hmi-button-1-pressed <= debounce.0.0.out
+net hmi-button-2 => debounce.0.1.in
+net hmi-button-2-pressed <= debounce.0.1.out
+net hmi-button-3 => debounce.0.2.in
+net hmi-button-3-pressed <= debounce.0.2.out
+net hmi-button-4 => debounce.0.3.in
+net hmi-button-4-pressed <= debounce.0.3.out
+net hmi-button-5 => debounce.0.4.in
+net hmi-button-5-pressed <= debounce.0.4.out
+net hmi-button-6 => debounce.0.5.in
+net hmi-button-6-pressed <= debounce.0.5.out
+net hmi-button-7 => debounce.0.6.in
+net hmi-button-7-pressed <= debounce.0.6.out
+net hmi-button-8 => debounce.0.7.in
+net hmi-button-8-pressed <= debounce.0.7.out
+net hmi-button-1-pressed => halui.mode.auto
+net hmi-button-1-led <= halui.mode.is-auto
+net hmi-button-2-pressed => halui.mode.manual
+net hmi-button-2-led <= halui.mode.is-manual
+net hmi-button-3-pressed => halui.mode.mdi
+net hmi-button-3-led <= halui.mode.is-mdi
+net hmi-button-4-pressed => hmi-optional-stop.in
+net hmi-button-4-led <= halui.program.optional-stop.is-on => hmi-optional-stop.is-on
+net hmi-optional-stop-on <= hmi-optional-stop.on => halui.program.optional-stop.on
+net hmi-optional-stop-off <= hmi-optional-stop.off => halui.program.optional-stop.off
+net hmi-button-5-pressed => hmi-light.clk
+net hmi-light-inverse <= hmi-light.out-not => hmi-light.data
+net hmi-disabled => hmi-light.reset
+net work-light-enable <= hmi-light.out
+# LED 5 is connected to work-light-enable in tc225-io.hal.
+net hmi-button-6-pressed => hmi-pump.clk
+net hmi-pump-inverse <= hmi-pump.out-not => hmi-pump.data
+net hmi-disabled => hmi-pump.reset
+net coolant-pump-on <= hmi-pump.out
+# LED 6 is connected to coolant-pump-on in tc225-io.hal.
+net hmi-button-7-pressed => hmi-single-block.clk
+net hmi-single-block-inverse <= hmi-single-block.out-not => hmi-single-block.data
+net hmi-disabled => hmi-single-block.reset
+net single-block-selected <= hmi-single-block.out
+# LED 7 is connected to single-block-selected in tc225-io.hal.
+net hmi-button-8-pressed => hmi-valve.clk
+net hmi-valve-inverse <= hmi-valve.out-not => hmi-valve.data
+net hmi-disabled => hmi-valve.reset
+net coolant-valve-open <= hmi-valve.out
+# LED 8 is connected to coolant-valve-open in tc225-io.hal.
+
+# Cycle controls: sample routing on the debounced rising edge and hold requests
+# until release, so HALUI can observe them without rerouting a held press.
+addf cycle-start-released servo-thread
+addf cycle-continuous servo-thread
+addf cycle-stopped-led servo-thread
+addf cycle-reset-stop servo-thread
+addf cycle-reset-disabled servo-thread
+addf cycle-allowed servo-thread
+addf cycle-normal servo-thread
+addf cycle-run-ready servo-thread
+addf cycle-resume-ready servo-thread
+addf cycle-step-mode servo-thread
+addf cycle-step-ready servo-thread
+addf cycle-run servo-thread
+addf cycle-resume servo-thread
+addf cycle-step servo-thread
+net cycle-start-button => debounce.0.8.in
+net cycle-stop-button => debounce.0.9.in
+net cycle-start-pressed <= debounce.0.8.out => cycle-start-released.in
+net cycle-stop-pressed <= debounce.0.9.out => halui.program.stop
+net cycle-start-released <= cycle-start-released.out
+net single-block-selected => cycle-continuous.in
+net cycle-continuous <= cycle-continuous.out
+net cycle-idle <= halui.program.is-idle
+net cycle-paused <= halui.program.is-paused
+net cycle-start-led <= halui.program.is-running
+net cycle-idle => cycle-stopped-led.in0
+net cycle-paused => cycle-stopped-led.in1
+net cycle-stop-led <= cycle-stopped-led.out
+net cycle-start-released => cycle-reset-stop.in0
+net cycle-stop-button => cycle-reset-stop.in1
+net cycle-reset-request <= cycle-reset-stop.out
+net cycle-reset-request => cycle-reset-disabled.in0
+net hmi-disabled => cycle-reset-disabled.in1
+net cycle-reset <= cycle-reset-disabled.out
+net machine-is-enabled => cycle-allowed.in0
+net hmi-button-1-led => cycle-allowed.in1
+net cycle-allowed <= cycle-allowed.out
+net cycle-allowed => cycle-normal.in0
+net cycle-continuous => cycle-normal.in1
+net cycle-normal <= cycle-normal.out
+net cycle-normal => cycle-run-ready.in0
+net cycle-idle => cycle-run-ready.in1
+net cycle-run-ready <= cycle-run-ready.out
+net cycle-normal => cycle-resume-ready.in0
+net cycle-paused => cycle-resume-ready.in1
+net cycle-resume-ready <= cycle-resume-ready.out
+net cycle-allowed => cycle-step-mode.in0
+net single-block-selected => cycle-step-mode.in1
+net cycle-step-mode <= cycle-step-mode.out
+net cycle-step-mode => cycle-step-ready.in0
+net cycle-stop-led => cycle-step-ready.in1
+net cycle-step-ready <= cycle-step-ready.out
+net cycle-run-ready => cycle-run.data
+net cycle-start-pressed => cycle-run.clk
+net cycle-reset => cycle-run.reset
+net cycle-run-request <= cycle-run.out => halui.program.run
+net cycle-resume-ready => cycle-resume.data
+net cycle-start-pressed => cycle-resume.clk
+net cycle-reset => cycle-resume.reset
+net cycle-resume-request <= cycle-resume.out => halui.program.resume
+net cycle-step-ready => cycle-step.data
+net cycle-start-pressed => cycle-step.clk
+net cycle-reset => cycle-step.reset
+net cycle-step-request <= cycle-step.out => halui.program.step
