@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+OLLAMA_URL="${OLLAMA_URL:-http://bagelgpt.lan:11434}"
+OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3:8b}"
+
+SYSTEM_PROMPT="${OLLAMA_SYSTEM_PROMPT:-You are a coding assistant working as a subordinate analysis tool for another AI coding agent.
+
+Your job is to analyze the material provided and return concise, technically accurate findings.
+
+Rules:
+- Do not claim to have read files that were not included in the prompt.
+- Do not assume you have filesystem or shell access.
+- Identify uncertainty explicitly.
+- Prefer concrete findings over general programming advice.
+- Include filenames and line references when they are supplied.
+- Do not recommend dangerous machine-control changes without clearly flagging the risk.
+- Your output will be reviewed by another coding agent before changes are made.}"
+
+usage() {
+    cat <<EOF
+Usage:
+  local-llm "prompt"
+  echo "prompt" | local-llm
+  git diff | local-llm "Review this diff"
+
+Environment:
+  OLLAMA_URL      Default: http://bagelgpt.lan:11434
+  OLLAMA_MODEL    Default: qwen3:8b
+EOF
+}
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    usage
+    exit 0
+fi
+
+PROMPT="$*"
+if [[ ! -t 0 ]]; then
+    INPUT_TEXT="$(cat)"
+    if [[ -n "$INPUT_TEXT" ]]; then
+        if [[ -n "$PROMPT" ]]; then
+            PROMPT+=$'\n\n'
+        fi
+        PROMPT+="$INPUT_TEXT"
+    fi
+elif [[ $# -eq 0 ]]; then
+    usage >&2
+    exit 1
+fi
+
+if [[ -z "$PROMPT" ]]; then
+    echo "ERROR: Empty prompt." >&2
+    exit 1
+fi
+
+payload="$(
+    jq -n \
+        --arg model "$OLLAMA_MODEL" \
+        --arg system "$SYSTEM_PROMPT" \
+        --arg prompt "$PROMPT" \
+        '{
+            model: $model,
+            stream: false,
+            think: false,
+            messages: [
+                {
+                    role: "system",
+                    content: $system
+                },
+                {
+                    role: "user",
+                    content: $prompt
+                }
+            ],
+            options: {
+                temperature: 0.2
+            },
+            keep_alive: "15m"
+        }'
+)"
+
+response="$(
+    curl \
+        --fail \
+        --silent \
+        --show-error \
+        --connect-timeout 5 \
+        --max-time 600 \
+        -H 'Content-Type: application/json' \
+        -d "$payload" \
+        "${OLLAMA_URL}/api/chat"
+)"
+
+answer="$(jq -r '.message.content // empty' <<<"$response")"
+
+if [[ -z "$answer" ]]; then
+    echo "ERROR: Ollama returned no response." >&2
+    jq . <<<"$response" >&2
+    exit 1
+fi
+
+printf '%s\n' "$answer"

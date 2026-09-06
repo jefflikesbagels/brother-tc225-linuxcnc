@@ -160,3 +160,9 @@ should update the machine assignment CSV rather than alter the manufacturer
 pinout reference. Mark unverified observations clearly, and include the source
 manual, drawing, wire label, or measurement where possible.
 
+
+## Portrait pyVCP prototype
+
+A standalone offline pyVCP starting interface for the 1080×1920 touchscreen is
+available under [`pyvcp/`](pyvcp/README.md). It includes an embedded touch keyboard and machine/10-pocket ATC placeholders. Launch it with
+`/usr/bin/python3 pyvcp/portrait.py`. It does not load the live machine configuration.

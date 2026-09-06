@@ -1,0 +1,23 @@
+<pyvcp>
+  <vbox>
+    <boxexpand expand="no" />
+    <label text="SETUP &amp; WORK OFFSETS" fg="#eff0f1" bg="#0E5AA7" anchor="w" padx="20" pady="4">
+      <font>('DejaVu Sans', -16)</font>
+    </label>
+    <label text="X / Y / Z homing status —" fg="#eff0f1" bg="#31363b" anchor="w" padx="20" pady="4">
+      <font>('DejaVu Sans', -13)</font>
+    </label>
+    <label text="Work system —     Units —     Distance mode —" fg="#eff0f1" bg="#31363b" anchor="w" padx="20" pady="4">
+      <font>('DejaVu Sans', -13)</font>
+    </label>
+    <label text="Work offset / tool offset tables: future integration" fg="#eff0f1" bg="#31363b" anchor="w" padx="20" pady="4">
+      <font>('DejaVu Sans', -13)</font>
+    </label>
+    <label text="Touch-off / probe / jog controls: placeholders" fg="#eff0f1" bg="#31363b" anchor="w" padx="20" pady="4">
+      <font>('DejaVu Sans', -13)</font>
+    </label>
+    <label text="Home and limit switches —     Probe input —" fg="#eff0f1" bg="#31363b" anchor="w" padx="20" pady="4">
+      <font>('DejaVu Sans', -13)</font>
+    </label>
+  </vbox>
+</pyvcp>

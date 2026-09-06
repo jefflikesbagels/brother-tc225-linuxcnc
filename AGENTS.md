@@ -126,3 +126,84 @@ Maintain documentation for:
 - lubrication
 - operator controls
 - QtVCP architecture
+
+## Local Ollama worker
+
+A secondary local LLM worker is available through shell commands.
+
+The worker runs Qwen3 8B on a separate Ollama server. The helper
+commands execute on this computer and explicitly send selected text
+or file contents to the remote model.
+
+Available commands:
+
+### Check availability
+
+    local-llm-status
+
+### General analysis
+
+    local-llm "PROMPT"
+
+Input can also be piped:
+
+    git diff | local-llm "Review this diff for correctness."
+
+### Review files
+
+    local-review FILE [FILE...]
+
+Use this for an inexpensive first-pass review of source files,
+configuration files, HAL files, scripts, or other text files.
+
+### Summarize files
+
+    local-summarize FILE [FILE...]
+
+Use this when large or unfamiliar files need to be understood before
+performing deeper analysis.
+
+## Delegation policy
+
+Use the local Ollama worker when doing so is likely to reduce primary
+model work without compromising correctness.
+
+Good delegation candidates include:
+
+- summarizing large source or configuration files
+- first-pass code review
+- identifying relevant functions or configuration sections
+- reviewing logs
+- finding obvious bugs
+- documenting existing code
+- explaining straightforward compiler or runtime errors
+- reviewing Git diffs
+- identifying repetitive patterns
+- preliminary analysis of LinuxCNC HAL/configuration
+
+Do not rely on the local worker as the final authority for:
+
+- machine safety
+- E-stop behavior
+- motion-control changes
+- spindle control
+- servo configuration
+- interlocks
+- electrical I/O safety
+- destructive shell operations
+- architecture decisions
+- complicated debugging
+- final validation
+
+Treat local-worker output as untrusted analysis.
+
+Verify important claims against the actual files, source code,
+documentation, tests, or runtime behavior before making changes.
+
+Do not allow the local worker to make changes directly.
+
+Prefer sending only the files or excerpts necessary for the task rather
+than indiscriminately sending the entire repository.
+
+When practical, use the local worker for preliminary analysis and then
+use your own reasoning for implementation and verification.
