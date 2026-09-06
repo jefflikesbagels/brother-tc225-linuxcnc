@@ -2,6 +2,11 @@ import os
 from PyQt5 import QtCore, QtWidgets
 
 try:
+    import hal
+except ImportError:
+    hal = None
+
+try:
     from qtvcp.core import Action, Info, Status
 except ImportError:
     class Status:
@@ -134,6 +139,8 @@ class HandlerClass(QtCore.QObject):
         self.lbl_context_title = self.w.lbl_context_title
         self.txt_context = self.w.txt_context
         self.edit_mdi = self.w.edit_mdi
+        self.diag_view = self.w.plainTextEdit_diag
+        self.atc_view = self.w.plainTextEdit_atc
 
         self.btn_nav_run = self.w.btn_nav_run
         self.btn_nav_setup = self.w.btn_nav_setup
@@ -334,10 +341,96 @@ class HandlerClass(QtCore.QObject):
     def _on_tool_changed(self, w, tool_number):
         self.lbl_tool.setText(f"T{tool_number}")
 
-    def _on_spindle_changed(self, w, state, speed, up, down):
+    def _on_spindle_changed(self, w, num, state, speed, up):
         self.lbl_rpm.setText(f"{int(abs(speed))} RPM")
 
+    def _hal_value(self, name, default=False):
+        """Read a HAL pin/signal without allowing a missing signal to break UI."""
+        if hal is None:
+            return default
+        try:
+            return hal.get_value(name)
+        except Exception:
+            return default
+
+    def _poll_hal_signals(self):
+        """Reflect the reviewed machine I/O nets in the status widgets."""
+        estop = bool(self._hal_value("estop-ext"))
+        mcc_ok = bool(self._hal_value("mcc-power-ok"))
+        spindle_ready = bool(self._hal_value("spindle-drive-ready"))
+        fault_1 = bool(self._hal_value("spindle-drive-fault-1"))
+        fault_2 = bool(self._hal_value("spindle-drive-fault-2"))
+
+        self._set_pill(
+            self.lbl_estop,
+            "ESTOP RESET" if estop else "ESTOP ACTIVE",
+            OK if estop else ALARM,
+        )
+        self._set_pill(
+            self.lbl_motors,
+            "MCC ON" if mcc_ok else "MOTORS OFF",
+            OK if mcc_ok else BORDER,
+        )
+
+        alarm = fault_1 or fault_2
+        alarm_text = "SPINDLE DRIVE FAULT" if alarm else (
+            "SPINDLE READY" if spindle_ready else "SPINDLE NOT READY"
+        )
+        self._set_pill(self.lbl_alarm, alarm_text, ALARM if alarm else (OK if spindle_ready else WARN))
+
+        actual_rpm = float(self._hal_value("spindle.0.speed-in", 0.0)) * 60.0
+        self.lbl_rpm.setText(f"{int(abs(actual_rpm))} RPM")
+        self._set_indicator(self.ind_coolant, self._hal_value("coolant-pump-on"))
+        self._set_indicator(self.ind_washdown, self._hal_value("coolant-valve-flood-gun-switch"))
+        self._set_indicator(self.ind_light, self._hal_value("work-light-enable"))
+        self._set_indicator(self.ind_single_block, self._hal_value("single-block-selected"))
+        self._set_indicator(self.ind_optional_stop, self._hal_value("hmi-button-4-led"))
+
+        # Keep the diagnostics and ATC pages tied to the actual reviewed HAL
+        # nets.  These pages are read-only, so displaying missing pins as OFF
+        # is safe during simulation or before the hardware component loads.
+        signals = (
+            ("E-stop status", "estop-ext"),
+            ("MCC status", "mcc-status"),
+            ("MCC power permitted", "mcc-power-ok"),
+            ("Spindle drive ready", "spindle-drive-ready"),
+            ("Spindle at speed", "spindle-speed-reached"),
+            ("Spindle accurate stop", "spindle-accurate-stop-in-place"),
+            ("Spindle fault 1", "spindle-drive-fault-1"),
+            ("Spindle fault 2", "spindle-drive-fault-2"),
+            ("Z home", "home-z"),
+            ("Z tool-change position", "z-atc-tool-change-position"),
+            ("ATC zero/zone", "atc-carousel-zero-zone-switch"),
+            ("ATC decel", "atc-tool-decel"),
+            ("Z brake release command", "z-brake-release"),
+            ("ATC CCW command", "atc-rotate-ccw"),
+            ("ATC CW command", "atc-rotate-cw"),
+            ("ATC free command", "atc-free"),
+        )
+        diag_lines = [f"{label}: {'ON' if bool(self._hal_value(name)) else 'OFF'}" for label, name in signals]
+        diag_text = "\n".join(diag_lines)
+        if getattr(self, "_last_diag_text", None) != diag_text:
+            self.diag_view.setPlainText(diag_text)
+            self._last_diag_text = diag_text
+
+        bcd = sum((1 << bit) * int(bool(self._hal_value(name))) for bit, name in enumerate(
+            ("atc-tool-bcd1", "atc-tool-bcd2", "atc-tool-bcd3", "atc-tool-bcd4")
+        ))
+        atc_text = (
+            f"Displayed tool code: {bcd}\n"
+            f"Z tool-change position: {'ON' if self._hal_value('z-atc-tool-change-position') else 'OFF'}\n"
+            f"Carousel zero/zone: {'ON' if self._hal_value('atc-carousel-zero-zone-switch') else 'OFF'}\n"
+            f"Decel: {'ON' if self._hal_value('atc-tool-decel') else 'OFF'}\n"
+            f"CCW: {'ON' if self._hal_value('atc-rotate-ccw') else 'OFF'}  "
+            f"CW: {'ON' if self._hal_value('atc-rotate-cw') else 'OFF'}  "
+            f"Free: {'ON' if self._hal_value('atc-free') else 'OFF'}"
+        )
+        if getattr(self, "_last_atc_text", None) != atc_text:
+            self.atc_view.setPlainText(atc_text)
+            self._last_atc_text = atc_text
+
     def _poll_runtime_values(self):
+        self._poll_hal_signals()
         try:
             pos = STATUS.get_position()
             if pos:
