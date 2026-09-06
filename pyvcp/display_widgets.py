@@ -168,9 +168,9 @@ class SpindleHeight(tk.Canvas):
         self.position=None
         def step(n=0):
             self.timer=None
-            self.fraction=start+(target-start)*n/25
+            self.fraction=start+(target-start)*n/20
             self.draw()
-            if n<25:self.timer=self.after(30,lambda:step(n+1))
+            if n<20:self.timer=self.after(30,lambda:step(n+1))
             elif on_complete is not None:on_complete()
         step()
 
@@ -277,7 +277,7 @@ class Turret(tk.Frame):
         self.message.configure(text='Moving Z to Tool Change position')
         def step(frame=0):
             if not self.animating:return
-            self.message.configure(text=f'Loading tool {target:02}')
+            self.message.configure(text=f'Rotating carousel to tool {target:02}')
             self.animation_id=None
             self.angle=start+delta*frame/24
             self.draw()
@@ -285,11 +285,19 @@ class Turret(tk.Frame):
                 self.animation_id=self.after(30,lambda:step(frame+1))
             else:
                 self.loaded=target
-                self.animating=False
-                self.call_button.configure(state='normal')
-                for button in self.z_buttons:button.configure(state='normal')
-                self.message.configure(text=f'Tool {target:02} at spindle')
-                self.draw()
+                self.animation_id=None
+                # The carousel is indexed only while Z is at tool-change
+                # height.  Once indexing completes, return to the home
+                # position before releasing the controls.
+                self.message.configure(text='Returning Z to Home position')
+                self.spindle_height.simulate(home=True,on_complete=finish)
+        def finish():
+            if not self.animating:return
+            self.animating=False
+            self.call_button.configure(state='normal')
+            for button in self.z_buttons:button.configure(state='normal')
+            self.message.configure(text=f'Tool {target:02} at spindle • Z Home')
+            self.draw()
         self.spindle_height.simulate(home=False,on_complete=step)
 
     def pocket_center(self,tool):

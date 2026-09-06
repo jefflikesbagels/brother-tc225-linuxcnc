@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 import vcpparse
 from tool_offsets import ToolOffsets
 from program_editor import ProgramEditor
+from gui_storage import UIStorage
 from display_widgets import PositionTable, Viewer3D, Turret, MachineStatus
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -130,6 +131,11 @@ class TouchKeyboard(tk.Frame):
 class Portrait:
     def __init__(self, root):
         self.root = root
+        root.protocol('WM_DELETE_WINDOW', self.close)
+        self.storage = UIStorage()
+        self.notes_timer = None
+        self.notes_dirty = False
+        self.notes_load_error = None
         root.title('Brother TC-225 • pyVCP preview')
         root.configure(bg=BG)
         root.tk.call('tk', 'scaling', 1.0)
@@ -168,7 +174,7 @@ class Portrait:
                 self.viewer.pack(fill='both', expand=True, pady=(0, 12))
                 self.static_panel(frame, 'run.xml')
             elif name == 'Edit':
-                self.program = ProgramEditor(frame, self.set_keyboard_target)
+                self.program = ProgramEditor(frame, self.set_keyboard_target, self.storage)
             elif name == 'MDI':
                 self.build_mdi(frame)
             elif name == 'Tools':
@@ -181,7 +187,8 @@ class Portrait:
                 self.static_panel(frame, 'setup.xml' if name == 'Setup' else 'diagnostics.xml')
         self.entry_area = tk.Frame(self.pages['Setup'], padx=12, pady=12)
         self.entry_area.pack(fill='x')
-        tk.Label(self.entry_area, text='Operator notes', anchor='w', fg=DIM).pack(fill='x')
+        self.notes_caption=tk.Label(self.entry_area, text='Operator notes', anchor='w', fg=DIM)
+        self.notes_caption.pack(fill='x')
         notes_frame = tk.Frame(self.entry_area, bg=CARD)
         notes_frame.pack(fill='x', pady=10)
         self.entry = tk.Text(notes_frame, height=8, wrap='word', undo=True,
@@ -192,6 +199,12 @@ class Portrait:
         notes_scroll.pack(side='right', fill='y')
         self.entry.configure(yscrollcommand=notes_scroll.set)
         self.entry.bind('<FocusIn>', lambda e: self.set_keyboard_target(self.entry))
+        try:self.entry.insert('1.0',self.storage.read('operator-notes.txt'))
+        except (OSError,UnicodeError) as error:
+            self.notes_load_error=str(error)
+            self.notes_caption.configure(text='Operator notes • Load failed: '+str(error))
+        self.entry.edit_modified(False)
+        self.entry.bind('<<Modified>>',self.notes_changed)
         self.keyboard_space = tk.Frame(root, height=450, bg=BG)
         self.keyboard_space.pack(side='bottom', fill='x')
         self.keyboard_space.pack_propagate(False)
@@ -232,7 +245,7 @@ class Portrait:
                 self.keyboard.pack(fill='both', expand=True)
             else:
                 self.keyboard.pack_forget()
-            target={'Edit':self.program.editor, 'MDI':self.mdi_entry, 'Tools':self.tool_offsets.entries[0][0], 'Setup':self.entry}.get(name)
+            target={'Edit':self.program.focus_target(), 'MDI':self.mdi_entry, 'Tools':self.tool_offsets.entries[0][0], 'Setup':self.entry}.get(name)
             self.set_keyboard_target(target)
             if target is not None:
                 target.focus_set()
@@ -267,11 +280,37 @@ class Portrait:
         self.mdi_entry.delete(0,'end')
         self.mdi_entry.focus_set()
 
+    def notes_changed(self,event=None):
+        if not self.entry.edit_modified():return
+        self.entry.edit_modified(False);self.notes_dirty=True
+        if self.notes_timer is not None:self.root.after_cancel(self.notes_timer)
+        self.notes_timer=self.root.after(750,self.save_notes)
+
+    def save_notes(self):
+        if self.notes_timer is not None:self.root.after_cancel(self.notes_timer);self.notes_timer=None
+        if not self.notes_dirty:return True
+        try:
+            if self.notes_load_error:raise OSError(self.notes_load_error)
+            self.storage.write('operator-notes.txt',self.entry.get('1.0','end-1c'))
+        except (OSError,UnicodeError) as error:
+            self.notes_caption.configure(text='Operator notes • Save failed: '+str(error));return False
+        self.notes_dirty=False;self.notes_caption.configure(text='Operator notes • Saved')
+        return True
+
     def close(self):
+        from tkinter import messagebox
+        if not self.save_notes():
+            messagebox.showerror('Operator notes','Notes could not be saved. The window will remain open.');return
         if self.program.dirty:
-            from tkinter import messagebox
-            if not messagebox.askyesno('Exit', 'Discard unsaved program changes?'):
-                return
+            keep=messagebox.askyesnocancel('Exit','Keep unsaved program changes for recovery next time?')
+            if keep is None:return
+            if keep:
+                if not self.program.save_recovery():return
+            else:
+                self.program.cancel_recovery_timer()
+                try:self.storage.clear_recovery()
+                except OSError as error:
+                    messagebox.showerror('Exit',str(error));return
         self.root.destroy()
 
 if __name__ == '__main__':

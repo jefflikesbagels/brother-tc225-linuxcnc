@@ -14,3 +14,6 @@ __pycache__/
 
 # Codex local state
 .codex/
+
+# Local GUI notes, recent programs, recovery and backups
+pyvcp/.state/

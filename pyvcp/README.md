@@ -144,8 +144,8 @@ file unchanged. Rendered all six pages and checked the ATC buttons are to the
 right of the carousel and vertically ordered. Live tool.tbl remained unchanged.
 
 Operator notes is an eight-line, word-wrapped text box inside Setup, with a
-scrollbar for longer notes. Notes remain in memory across tab changes. They are
-not saved across application exits. The keyboard cannot edit a hidden notes box.
+scrollbar for longer notes. Notes save automatically after 750 ms without edits
+and on normal exit, and reload on startup. The keyboard cannot edit a hidden notes box.
 Multiline editing, selection replacement, newline deletion, scrolling, and MDI
 isolation were verified on the portrait desktop.
 
@@ -162,6 +162,25 @@ Open selects a plain-text program; Save writes the selected file; Save As choose
 a new file. Undo and Redo affect the editor. Unsaved text is marked in both views,
 and opening another file or exiting asks before discarding it. These files are
 not loaded into LinuxCNC or executed. The 3D illustration remains independent.
+
+Open and Save As use an embedded touch browser with folder navigation, a typed
+path, and the 12 most recent programs. Its fields use the existing keyboard.
+Files with `.ngc`, `.nc`, `.tap`, `.gcode`, and `.txt` extensions are listed;
+other file names can be entered directly.
+
+Before overwriting a program, Save creates a timestamped copy of its original
+bytes. Saves replace the destination atomically. If a loaded file changed on disk,
+the editor asks before overwriting it. Unsaved edits get a recovery snapshot after
+750 ms without edits; Recover restores that snapshot into the editor. Normal exit
+offers to keep or discard unsaved edits, or cancel closing. Recovery does not save
+over the source program and is limited to one editor buffer. A successful program
+save clears the snapshot; a new edit replaces it.
+
+Notes, recent paths, recovery, and `backups/` live in `pyvcp/.state/`, excluded
+from Git. Backups are retained until manually removed. Set `BROTHER_GUI_STATE_DIR`
+to use another local directory (also useful for isolated tests). Abrupt termination
+may lose edits made within the autosave delay. Run GUI storage checks with
+`python3 pyvcp/check_qol.py` on a graphical desktop; they use temporary files only.
 
 `ProgramEditor.set_active_line` accepts a one-based source line for future status
 integration, highlights it and scrolls it into view. Until supplied, the running

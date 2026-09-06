@@ -151,14 +151,14 @@ Input can also be piped:
 
 ### Review files
 
-    local-review FILE [FILE...]
+    local-llm-review FILE [FILE...]
 
 Use this for an inexpensive first-pass review of source files,
 configuration files, HAL files, scripts, or other text files.
 
 ### Summarize files
 
-    local-summarize FILE [FILE...]
+    local-llm-summarize FILE [FILE...]
 
 Use this when large or unfamiliar files need to be understood before
 performing deeper analysis.
@@ -207,3 +207,33 @@ than indiscriminately sending the entire repository.
 
 When practical, use the local worker for preliminary analysis and then
 use your own reasoning for implementation and verification.
+
+Use your own reasoning for:
+
+- architecture
+- planning
+- task decomposition
+- difficult debugging
+- safety-critical decisions
+- final verification
+
+Prefer spawning cheaper worker agents for:
+
+- repository exploration
+- searches
+- simple implementation tasks
+- boilerplate
+- test generation
+- log analysis
+- documentation
+- straightforward refactors
+
+Prefer the local Ollama helper for:
+
+- large file summaries
+- first-pass reviews
+- mechanical analysis
+- inexpensive preprocessing
+
+Do not delegate decisions that materially affect machine safety.
+Review all delegated results before accepting them.
