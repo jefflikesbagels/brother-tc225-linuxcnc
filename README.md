@@ -22,7 +22,7 @@ Currently present:
 - Mesa 7I76EU firmware and expansion documentation
 - Preliminary 7I85 encoder and Smart Serial configuration
 - Terminal-level Mesa pinout tables
-- Starter QtVCP operator screen
+- Portrait QtVCP operator screen with live HAL/status integration
 - ClassicLadder runtime with an empty placeholder program
 
 Still requiring design, wiring verification, and controlled testing:
@@ -115,9 +115,11 @@ The active display is the custom QtVCP screen `brother_tc225`:
 - [`brother_tc225_handler.py`](qtvcp/screens/brother_tc225/brother_tc225_handler.py)
 - [`brother_tc225_dark.qss`](brother_tc225_dark.qss)
 
-The screen is a work in progress. Several pages and indicators are placeholders
-and must not be interpreted as verified machine state until connected to real
-LinuxCNC or HAL status signals.
+The portrait screen replaces the starter layout and includes Run, Edit, MDI,
+Setup, ATC, Tools and Diagnostics, with an embedded touch keyboard and live
+status. See the [screen documentation](qtvcp/screens/brother_tc225/README.md)
+for physical HMI mappings and validation. Uncommissioned ATC commands remain
+disabled; missing measurements are shown as unavailable.
 
 ## Read-only diagnostics
 

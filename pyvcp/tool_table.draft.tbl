@@ -1,6 +1,21 @@
-; Brother TC-225 GUI draft — dimensions in machine units (mm)
+; Brother TC-225 tool table — dimensions in machine units (mm)
 T1 P1 Z0.511 D3 ;3mm end mill Sample Tool
+T10001 P11 Z0 D0 ;Wear for T1
 T2 P4 Z0.1 D1.5 ;1.5mm  end mill Sample Tool
+T10002 P12 Z0 D0 ;Wear for T2
 T3 P3 Z1.273 D5 ;5mm tap drill Sample Tool
+T10003 P13 Z0 D0 ;Wear for T3
 T4 P2 Z10 D16 ;16 mm Sample Tool
+T10004 P14 Z0 D0 ;Wear for T4
 T5 P5 Z25 D25 ;25mm er Sample Tool
+T10005 P15 Z0 D0 ;Wear for T5
+T6 P6 Z30 D6 ;Sample Tool 6
+T10006 P16 Z0 D0 ;Wear for T6
+T7 P7 Z31 D6 ;Sample Tool 7
+T10007 P17 Z0 D0 ;Wear for T7
+T8 P8 Z32 D6 ;Sample Tool 8
+T10008 P18 Z0 D0 ;Wear for T8
+T9 P9 Z33 D6 ;Sample Tool 9
+T10009 P19 Z0 D0 ;Wear for T9
+T10 P10 Z34 D6 ;Sample  Tool 10
+T10010 P20 Z0 D0 ;Wear for T10

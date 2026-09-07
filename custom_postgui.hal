@@ -1,2 +1,14 @@
 # Include your custom_postgui HAL commands here
 # This file will not be overwritten when you run PNCconf again
+
+# Portrait HMI requests; statuses are observed read-only by the handler.
+net gui-hmi-request-1 <= brother_tc225.hmi-request-1
+net gui-hmi-request-2 <= brother_tc225.hmi-request-2
+net gui-hmi-request-3 <= brother_tc225.hmi-request-3
+net gui-hmi-request-4 <= brother_tc225.hmi-request-4
+net gui-hmi-request-5 <= brother_tc225.hmi-request-5
+net gui-hmi-request-6 <= brother_tc225.hmi-request-6
+net gui-hmi-request-7 <= brother_tc225.hmi-request-7
+net gui-hmi-request-8 <= brother_tc225.hmi-request-8
+net gui-cycle-start-request <= brother_tc225.cycle-start-request
+net gui-cycle-stop-request <= brother_tc225.cycle-stop-request

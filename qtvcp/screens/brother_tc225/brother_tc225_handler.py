@@ -1,473 +1,631 @@
-import os
-from PyQt5 import QtCore, QtWidgets
+"""Portrait operator screen. Machine sequencing remains in HAL/ClassicLadder."""
+from pathlib import Path
+import sys
+import math
+import re
+from PyQt5 import QtCore, QtGui, QtWidgets
+import hal
+import linuxcnc
+from qtvcp.core import Action, Status, Info
+from qtvcp import logger
 
-try:
-    import hal
-except ImportError:
-    hal = None
-
-try:
-    from qtvcp.core import Action, Info, Status
-except ImportError:
-    class Status:
-        def __init__(self):
-            self.stat = type(
-                "Stat",
-                (),
-                {
-                    "feedrate": 1.0,
-                    "rapidrate": 0.25,
-                    "spindle": [{"override": 1.0}],
-                },
-            )()
-            self._callbacks = {}
-            self._position = ([0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0])
-
-        def connect(self, signal_name, callback):
-            self._callbacks.setdefault(signal_name, []).append(callback)
-
-        def emit(self, signal_name, *args):
-            for callback in self._callbacks.get(signal_name, []):
-                callback(None, *args)
-
-        def is_man_mode(self):
-            return True
-
-        def get_position(self):
-            return self._position
-
-        def set_position(self, x, y, z):
-            self._position = ([x, y, z], [x, y, z], [x, y, z])
-
-    class Action:
-        pass
-
-    class Info:
-        pass
+CONFIG = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(CONFIG / 'pyvcp'))
+from gui_storage import UIStorage
+from portrait_widgets import PositionTable, TouchKeyboard, Turret
+from program_panel import ProgramPanel
+from tool_panel import ToolPanel
+from signal_map import Reader, inventory, level, HEALTH, WATCHDOG
 
 STATUS = Status()
 ACTION = Action()
 INFO = Info()
-
-BROTHER_BLUE = "#0E5AA7"
-BG_MAIN = "#0B0F14"
-BG_PANEL = "#121821"
-BG_CARD = "#1A2230"
-BORDER = "#2A3547"
-TEXT = "#E8EEF5"
-TEXT_DIM = "#A9B4C2"
-OK = "#2E9E5B"
-WARN = "#D9A441"
-ALARM = "#C73A3A"
+LOG = logger.getLogger(__name__)
+REQUESTS = tuple(f'hmi-request-{n}' for n in range(1, 9)) + ('cycle-start-request', 'cycle-stop-request')
+HMI = (
+    ('Auto', 'hmi-button-1-led'), ('Jog mode', 'hmi-button-2-led'),
+    ('MDI', 'MDI-mode'), ('Optional stop', 'hmi-button-4-led'),
+    ('Work light', 'work-light-enable'), ('Flood / gun', 'coolant-valve-flood-gun-switch'),
+    ('Single block', 'single-block-selected'), ('Coolant pump', 'coolant-pump-on'),
+)
 
 
 class HandlerClass(QtCore.QObject):
     def __init__(self, halcomp, widgets, paths):
         super().__init__(widgets)
-        self.hal = halcomp
-        self.w = widgets
-        self.PATHS = paths
-        self._keyboard_visible = False
-        self._current_mode = "MANUAL"
-        self._active_tab = "run"
+        self.hal, self.w, self.paths = halcomp, widgets, paths
+        self.config = Path(paths.CONFIGPATH)
+        self.reader = Reader(hal)
+        self.storage = UIStorage()
+        self.page = 'Run'
+        self.online = False
+        self.busy = False
+        self._mode = None
+        self._last_diag = None
+        self._last_error = ''
+        self._pins = {}
+        self._releases = {}
+        self._macro_cache = {}
 
     def initialized__(self):
-        self._load_stylesheet()
-        self._build_runtime_layout()
-        self._connect_status_signals()
-        self._connect_ui_signals()
-        self._init_defaults()
+        for name in REQUESTS:
+            pin = self.hal.newpin(name, hal.HAL_BIT, hal.HAL_OUT)
+            pin.set(False)
+            self._pins[name] = pin
+        self.w.setStyleSheet((self.config / 'brother_tc225_dark.qss').read_text())
+        self.w.setWindowFlags(self.w.windowFlags() | QtCore.Qt.FramelessWindowHint)
+        self.w.setWindowTitle('Brother TC-225 • Portrait')
+        self.w.installEventFilter(self)
+        self._build()
+        STATUS.connect('error', self._error)
+        STATUS.connect('file-loaded', lambda sender, filename: self.program.confirm_loaded(filename))
+        QtWidgets.QApplication.instance().focusChanged.connect(self._focus_changed)
+        self.timer = QtCore.QTimer(self.w)
+        self.timer.timeout.connect(self._poll)
+        self.timer.start(200)
+        self._poll()
+        LOG.info('Portrait screen loaded: ' + __file__)
 
-    def _load_stylesheet(self):
-        qss_path = os.path.join(self.PATHS.CONFIGPATH, "brother_tc225_dark.qss")
-        if os.path.exists(qss_path):
-            with open(qss_path, "r", encoding="utf-8") as f:
-                self.w.setStyleSheet(f.read())
+    def _label(self, text, parent=None):
+        label = QtWidgets.QLabel(text, parent)
+        label.setWordWrap(True)
+        return label
 
-    def _build_runtime_layout(self):
-        self._cache_widgets()
-        self._set_top_margin_for_xfce_dock()
-        self._apply_page_heights(keyboard=False)
-        self._decorate_cards()
-        self._set_status_pills()
-        self._set_nav_active("run")
+    def _button(self, text, callback=None):
+        button = QtWidgets.QPushButton(text)
+        button.setFocusPolicy(QtCore.Qt.NoFocus)
+        if callback:
+            button.clicked.connect(callback)
+        return button
 
-    def _cache_widgets(self):
-        self.page_run = self.w.page_run
-        self.page_setup = self.w.page_setup
-        self.page_offsets = self.w.page_offsets
-        self.page_atc = self.w.page_atc
-        self.page_diag = self.w.page_diag
-        self.page_alarms = self.w.page_alarms
+    def _build(self):
+        root = self.w.portrait_root
+        brand = QtWidgets.QHBoxLayout()
+        title = self._label('BROTHER  TC-225')
+        title.setObjectName('brand')
+        brand.addWidget(title, 1)
+        brand.addWidget(self._button('×', self.w.close))
+        root.addLayout(brand)
+        strip = QtWidgets.QHBoxLayout()
+        strip.setContentsMargins(18, 0, 18, 0)
+        self.pills = {}
+        for key in ('estop', 'power', 'homed', 'mode'):
+            pill = self._label('—')
+            pill.setAlignment(QtCore.Qt.AlignCenter)
+            pill.setFixedHeight(62)
+            strip.addWidget(pill, 1)
+            self.pills[key] = pill
+        root.addLayout(strip)
+        self.dro = PositionTable()
+        root.addWidget(self.dro)
+        nav = QtWidgets.QHBoxLayout()
+        nav.setContentsMargins(18, 0, 18, 0)
+        self.nav = {}
+        for name in ('Run', 'Edit', 'MDI', 'Macros', 'Tools', 'ATC', 'Diagnostics'):
+            button = self._button(name, lambda checked=False, n=name: self.navigate(n))
+            button.setCheckable(True)
+            nav.addWidget(button)
+            self.nav[name] = button
+        root.addLayout(nav)
+        self.stack = QtWidgets.QStackedWidget()
+        root.addWidget(self.stack, 1)
+        self.pages, self.layouts = {}, {}
+        for name in self.nav:
+            page = QtWidgets.QWidget()
+            layout = QtWidgets.QVBoxLayout(page)
+            layout.setContentsMargins(24, 0, 24, 0)
+            self.stack.addWidget(page)
+            self.pages[name], self.layouts[name] = page, layout
+        self._run_page()
+        self.program = ProgramPanel(storage=self.storage)
+        self.layouts['Edit'].addWidget(self.program)
+        self.program.loadRequested.connect(self._load_program)
+        self.program.can_replace = self._can_replace_program
+        self.program.dialogOpened.connect(self._dialog_opened)
+        self.program.dialogClosed.connect(self._dialog_closed)
+        self._mdi_page()
+        self._macros_page()
+        self.turret = Turret()
+        self.layouts['ATC'].addWidget(self.turret, 1)
+        self.atc_status = self._label('')
+        self.layouts['ATC'].addWidget(self.atc_status)
+        self.tools = ToolPanel(source=self.config / 'tool.tbl',
+                              draft=self.config / 'pyvcp/tool_table.draft.tbl',
+                              storage=self.storage, allowed_apply=self._allow_tool_apply,
+                              native_metric=INFO.MACHINE_IS_METRIC)
+        self.tools.applied.connect(ACTION.RELOAD_TOOLTABLE)
+        self.layouts['Tools'].addWidget(self.tools)
+        self._diagnostics_page()
+        self.bottom = QtWidgets.QStackedWidget()
+        self.bottom.setFixedHeight(440)
+        self.keyboard = TouchKeyboard()
+        self.bottom.addWidget(self.keyboard)
+        self.bottom.addWidget(self.program.run_view)
+        self.bottom.addWidget(QtWidgets.QWidget())
+        root.addWidget(self.bottom)
+        self.notice = self._label('')
+        self.notice.setObjectName('notice')
+        footer = QtWidgets.QHBoxLayout()
+        footer.addWidget(self.notice, 1)
+        self.latency = self._label('Servo jitter — µs\nPeak |jitter| — µs')
+        self.latency.setObjectName('latency')
+        self.latency.setAlignment(QtCore.Qt.AlignRight | QtCore.Qt.AlignVCenter)
+        self.latency.setMinimumWidth(265)
+        self.latency.setToolTip('Servo scheduling error relative to the configured period.\n'
+                               'Positive = late; negative = early. Display sampled every 200 ms.\n'
+                               'Peak absolute error is captured every servo cycle since HAL startup.\n'
+                               'This is not Mesa round-trip time or GUI refresh latency.')
+        footer.addWidget(self.latency)
+        root.addLayout(footer)
+        self.navigate('Run')
 
-        self.stack_main = self.w.stack_main
-        self.frame_status = self.w.frame_status
-        self.frame_dro = self.w.frame_dro
-        self.frame_preview = self.w.frame_preview
-        self.frame_override = self.w.frame_override
-        self.frame_context = self.w.frame_context
-        self.frame_keyboard_zone = self.w.frame_keyboard_zone
-        self.frame_nav = self.w.frame_nav
+    def _run_page(self):
+        layout = self.layouts['Run']
+        self.opengl_enabled = (INFO.INI.find('DISPLAY', 'ENABLE_OPENGL') or '1').strip().lower() not in ('0', 'false', 'no')
+        if self.opengl_enabled:
+            from qtvcp.widgets.gcode_graphics import GCodeGraphics
+            class MachineEnvelopeGraphics(GCodeGraphics):
+                """Use the measured machine envelope for the initial view."""
+                def extents_info(self):
+                    limits = self.soft_limits()
+                    mid = tuple((low + high) / 2.0 for low, high in zip(*limits))
+                    size = tuple(max(1.0, high - low) for low, high in zip(*limits))
+                    return mid, size
 
-        self.lbl_estop = self.w.lbl_estop
-        self.lbl_motors = self.w.lbl_motors
-        self.lbl_homed = self.w.lbl_homed
-        self.lbl_mode = self.w.lbl_mode
-        self.lbl_tool = self.w.lbl_tool
-        self.lbl_rpm = self.w.lbl_rpm
-        self.lbl_program = self.w.lbl_program
-        self.lbl_alarm = self.w.lbl_alarm
-
-        self.lbl_x = self.w.lbl_x
-        self.lbl_y = self.w.lbl_y
-        self.lbl_z = self.w.lbl_z
-        self.lbl_wcs = self.w.lbl_wcs
-
-        self.bar_feed = self.w.bar_feed
-        self.bar_rapid = self.w.bar_rapid
-        self.bar_spindle = self.w.bar_spindle
-        self.lbl_feed_pct = self.w.lbl_feed_pct
-        self.lbl_rapid_pct = self.w.lbl_rapid_pct
-        self.lbl_spindle_pct = self.w.lbl_spindle_pct
-
-        self.ind_coolant = self.w.ind_coolant
-        self.ind_washdown = self.w.ind_washdown
-        self.ind_light = self.w.ind_light
-        self.ind_single_block = self.w.ind_single_block
-        self.ind_optional_stop = self.w.ind_optional_stop
-
-        self.lbl_context_title = self.w.lbl_context_title
-        self.txt_context = self.w.txt_context
-        self.edit_mdi = self.w.edit_mdi
-        self.diag_view = self.w.plainTextEdit_diag
-        self.atc_view = self.w.plainTextEdit_atc
-
-        self.btn_nav_run = self.w.btn_nav_run
-        self.btn_nav_setup = self.w.btn_nav_setup
-        self.btn_nav_offsets = self.w.btn_nav_offsets
-        self.btn_nav_atc = self.w.btn_nav_atc
-        self.btn_nav_diag = self.w.btn_nav_diag
-        self.btn_nav_alarms = self.w.btn_nav_alarms
-
-    def _set_top_margin_for_xfce_dock(self):
-        if hasattr(self.w, "verticalLayout_root"):
-            self.w.verticalLayout_root.setContentsMargins(0, 0, 0, 0)
-
-    def _apply_page_heights(self, keyboard=False):
-        if keyboard:
-            self.frame_status.setMinimumHeight(90)
-            self.frame_status.setMaximumHeight(90)
-            self.frame_dro.setMinimumHeight(240)
-            self.frame_dro.setMaximumHeight(240)
-            self.frame_preview.setMinimumHeight(250)
-            self.frame_preview.setMaximumHeight(250)
-            self.frame_override.setMinimumHeight(120)
-            self.frame_override.setMaximumHeight(120)
-            self.frame_context.setMinimumHeight(180)
-            self.frame_context.setMaximumHeight(180)
-            self.frame_nav.setMinimumHeight(120)
-            self.frame_nav.setMaximumHeight(120)
-            self.frame_keyboard_zone.setMinimumHeight(856)
-            self.frame_keyboard_zone.setMaximumHeight(856)
-            self.frame_keyboard_zone.show()
+            self.graphics = MachineEnvelopeGraphics(self.w)
+            self.graphics.colors['back'] = (.106, .118, .125)
+            self.graphics.hal_init('program_graphics')
+            if hasattr(self.graphics, 'set_current_view'):
+                self.graphics.set_current_view()
         else:
-            self.frame_status.setMinimumHeight(110)
-            self.frame_status.setMaximumHeight(110)
-            self.frame_dro.setMinimumHeight(300)
-            self.frame_dro.setMaximumHeight(300)
-            self.frame_preview.setMinimumHeight(650)
-            self.frame_preview.setMaximumHeight(650)
-            self.frame_override.setMinimumHeight(180)
-            self.frame_override.setMaximumHeight(180)
-            self.frame_context.setMinimumHeight(420)
-            self.frame_context.setMaximumHeight(420)
-            self.frame_nav.setMinimumHeight(196)
-            self.frame_nav.setMaximumHeight(196)
-            self.frame_keyboard_zone.hide()
+            self.graphics = self._label('Toolpath graphics temporarily disabled for latency comparison')
+            self.graphics.setAlignment(QtCore.Qt.AlignCenter)
+        self.graphics.setObjectName('program_graphics')
+        self.graphics.setMinimumSize(200, 150)
+        LOG.info('OpenGL toolpath viewer enabled: ' + str(self.opengl_enabled))
+        views = QtWidgets.QHBoxLayout()
+        views.addWidget(self._label('PROGRAM / TOOLPATH'), 1)
+        for name, view in (('Top', 'z'), ('ISO', 'p'), ('+', 'zoom-in'), ('−', 'zoom-out')):
+            button = self._button(name, lambda checked=False, v=view: ACTION.SET_GRAPHICS_VIEW(v))
+            button.setEnabled(self.opengl_enabled)
+            views.addWidget(button)
+        layout.addLayout(views)
+        layout.addWidget(self.graphics, 1)
+        self.run_status = self._label('Program: —')
+        layout.addWidget(self.run_status)
+        self.override_status = self._label('Overrides: —')
+        layout.addWidget(self.override_status)
+        self.hmi_buttons = []
+        hmi = QtWidgets.QGridLayout()
+        for n, (text, signal) in enumerate(HMI, 1):
+            button = self._button(f'{n} · {text}', lambda checked=False, i=n: self._request(f'hmi-request-{i}'))
+            button.setToolTip(f'Physical HMI button {n}; status: {signal}')
+            hmi.addWidget(button, (n - 1) // 4, (n - 1) % 4)
+            self.hmi_buttons.append(button)
+        layout.addLayout(hmi)
+        cycle = QtWidgets.QHBoxLayout()
+        self.start = self._button('Cycle start', lambda: self._request('cycle-start-request'))
+        self.stop = self._button('Cycle stop', lambda: self._request('cycle-stop-request'))
+        cycle.addWidget(self.start)
+        cycle.addWidget(self.stop)
+        layout.addLayout(cycle)
 
-    def _decorate_cards(self):
-        for frame in (
-            self.frame_status,
-            self.frame_dro,
-            self.frame_preview,
-            self.frame_override,
-            self.frame_context,
-            self.frame_nav,
-        ):
-            frame.setProperty("card", True)
-            frame.style().unpolish(frame)
-            frame.style().polish(frame)
+    def _mdi_page(self):
+        layout = self.layouts['MDI']
+        layout.addWidget(self._label('MDI COMMAND'))
+        self.mdi = QtWidgets.QLineEdit()
+        self.mdi.setMinimumHeight(60)
+        layout.addWidget(self.mdi)
+        self.execute = self._button('Execute', self._execute_mdi)
+        layout.addWidget(self.execute)
+        self.mdi_history = QtWidgets.QPlainTextEdit()
+        self.mdi_history.setReadOnly(True)
+        layout.addWidget(self.mdi_history, 1)
+        # Enter only edits/focuses text. A separate explicit click executes MDI.
 
-    def _set_status_pills(self):
-        self._set_pill(self.lbl_estop, "ESTOP", ALARM)
-        self._set_pill(self.lbl_motors, "MOTORS OFF", BORDER)
-        self._set_pill(self.lbl_homed, "NOT HOMED", WARN)
-        self._set_pill(self.lbl_mode, "MANUAL", BROTHER_BLUE)
-        self._set_pill(self.lbl_alarm, "NO ACTIVE ALARM", OK)
+    def _macros_page(self):
+        layout = self.layouts['Macros']
+        layout.addWidget(self._label('MACRO VARIABLES'))
+        self.macro_filter = 'all'
+        filters = QtWidgets.QHBoxLayout()
+        for text, key in (('All', 'all'), ('#1–#30', 'local'),
+                          ('#100–#199', 'nonpersistent'), ('#500–#999', 'persistent')):
+            button = self._button(text, lambda checked=False, value=key: self._set_macro_filter(value))
+            button.setCheckable(True)
+            button.setChecked(key == 'all')
+            filters.addWidget(button)
+        layout.addLayout(filters)
+        self.macros = QtWidgets.QTableWidget(0, 6)
+        self.macros.setHorizontalHeaderLabels(('Variable', 'Value', 'Variable', 'Value', 'Variable', 'Value'))
+        self.macros.setEditTriggers(QtWidgets.QAbstractItemView.DoubleClicked |
+                                    QtWidgets.QAbstractItemView.EditKeyPressed)
+        self.macros.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
+        self.macros.verticalHeader().hide()
+        self.macros.verticalHeader().setDefaultSectionSize(46)
+        header = self.macros.horizontalHeader()
+        for column in (1, 3, 5):
+            header.setSectionResizeMode(column, QtWidgets.QHeaderView.Stretch)
+        for column in (0, 2, 4):
+            self.macros.setColumnWidth(column, 125)
+        self.macros.itemChanged.connect(self._macro_changed)
+        self._load_macro_file_values()
+        layout.addWidget(self.macros, 1)
 
-    def _set_pill(self, widget, text, color):
-        widget.setText(text)
-        widget.setStyleSheet(
-            f"background:{color}; color:{TEXT}; border-radius:14px; padding:8px 14px; font-weight:600;"
-        )
+    @staticmethod
+    def _macro_indices(length):
+        return ([*range(1, min(31, length)),
+                 *range(100, min(200, length)),
+                 *range(500, min(1000, length))])
 
-    def _connect_status_signals(self):
-        STATUS.connect("state-estop", lambda w=None: self._on_estop(True))
-        STATUS.connect("state-estop-reset", lambda w=None: self._on_estop(False))
-        STATUS.connect("all-homed", lambda w=None: self._on_all_homed(True))
-        STATUS.connect("not-all-homed", lambda w=None, axis=None: self._on_all_homed(False))
-        STATUS.connect(
-            "interp-idle",
-            lambda w=None: self._set_mode_label(
-                "MANUAL" if STATUS.is_man_mode() else self._current_mode
-            ),
-        )
-        STATUS.connect("mode-manual", lambda w=None: self._on_mode("MANUAL"))
-        STATUS.connect("mode-mdi", lambda w=None: self._on_mode("MDI"))
-        STATUS.connect("mode-auto", lambda w=None: self._on_mode("AUTO"))
-        STATUS.connect("file-loaded", self._on_file_loaded)
-        STATUS.connect("tool-in-spindle-changed", self._on_tool_changed)
-        STATUS.connect("spindle-control-changed", self._on_spindle_changed)
-        STATUS.connect("override-limits-changed", lambda *args: None)
+    def _set_macro_filter(self, selected):
+        self.macro_filter = selected
+        for button in self.layouts['Macros'].parentWidget().findChildren(QtWidgets.QPushButton):
+            if button.text() in ('All', '#1–#30', '#100–#199', '#500–#999'):
+                button.setChecked({'All': 'all', '#1–#30': 'local',
+                                   '#100–#199': 'nonpersistent',
+                                   '#500–#999': 'persistent'}[button.text()] == selected)
+        self._update_macros()
 
+    def _filtered_macro_indices(self, length):
+        ranges = {'local': range(1, min(31, length)),
+                  'nonpersistent': range(100, min(200, length)),
+                  'persistent': range(500, min(1000, length))}
+        if self.macro_filter == 'all':
+            return self._macro_indices(length)
+        return list(ranges[self.macro_filter])
+
+    def _update_macros(self):
+        if self.macros.state() == QtWidgets.QAbstractItemView.EditingState:
+            return
+        parameters = getattr(STATUS.stat, 'parameters', None)
+        try:
+            values = list(parameters) if parameters is not None else []
+        except (TypeError, ValueError):
+            values = []
+        # linuxcnc.stat in released LinuxCNC builds does not expose the
+        # interpreter parameter array. Keep the requested variables visible
+        # with cached values; persistent values are seeded from PARAMETER_FILE.
+        if len(values) < 1000:
+            values.extend([0.0] * (1000 - len(values)))
+            for index, value in self._macro_cache.items():
+                values[index] = value
+        indices = self._filtered_macro_indices(len(values))
+        self.macros.blockSignals(True)
+        columns = 3
+        self.macros.setRowCount((len(indices) + columns - 1) // columns)
+        self.macros.clearContents()
+        try:
+            for position, index in enumerate(indices):
+                row, group = divmod(position, columns)
+                variable_column = group * 2
+                value = values[index]
+                text = '—' if value is None else f'{float(value):.6f}'.rstrip('0').rstrip('.')
+                variable = QtWidgets.QTableWidgetItem(f'#{index}')
+                variable.setFlags(variable.flags() & ~QtCore.Qt.ItemIsEditable)
+                self.macros.setItem(row, variable_column, variable)
+                self.macros.setItem(row, variable_column + 1, QtWidgets.QTableWidgetItem(text))
+        finally:
+            self.macros.blockSignals(False)
+
+    def _load_macro_file_values(self):
+        filename = getattr(INFO, 'PARAMETER_FILE', None)
+        if not filename:
+            return
+        path = Path(filename).expanduser()
+        if not path.is_absolute():
+            path = self.config / path
+        try:
+            for line in path.read_text().splitlines():
+                match = re.match(r'\s*#?(\d+)\s*=\s*([-+0-9.eE]+)', line)
+                if match:
+                    index = int(match.group(1))
+                    if index in self._macro_indices(1000):
+                        self._macro_cache[index] = float(match.group(2))
+        except (OSError, UnicodeError, ValueError):
+            return
+
+    def _macro_changed(self, item):
+        if item.column() not in (1, 3, 5) or getattr(self, '_updating_macro', False):
+            return
+        variable = self.macros.item(item.row(), item.column() - 1)
+        if variable is None:
+            return
+        try:
+            index = int(variable.text().lstrip('#'))
+            value = float(item.text().strip())
+            if not math.isfinite(value) or index not in self._macro_indices(1000):
+                raise ValueError
+        except (TypeError, ValueError):
+            self._update_macros()
+            self.notice.setText('Macro value must be a finite number')
+            return
+        if not self._allow_mdi():
+            self._update_macros()
+            self.notice.setText('Macro changes require an idle, enabled, homed machine with MCC ON')
+            return
+        self._updating_macro = True
+        try:
+            ACTION.CALL_MDI(f'#{index} = {value:.12g}')
+            self._macro_cache[index] = value
+            item.setText(f'{value:.6f}'.rstrip('0').rstrip('.'))
+            self.notice.setText(f'Macro #{index} write requested')
+        except (linuxcnc.error, RuntimeError, ValueError) as error:
+            self._update_macros()
+            self.notice.setText('Macro write failed: ' + str(error))
+        finally:
+            self._updating_macro = False
+
+    def _diagnostics_page(self):
+        layout = self.layouts['Diagnostics']
+        self.diag_rows = inventory(self.config)
+        self.diag_rows += self.reader.pendant()
+        self.diag_rows += HEALTH
+        self.filter = QtWidgets.QComboBox()
+        self.filter.addItems(('All boards', 'Mesa', '7i76EU', '7i84', '7i84U', '7i85', '7i73'))
+        self.filter.currentTextChanged.connect(self._filter_diagnostics)
+        layout.addWidget(self.filter)
+        self.diag = QtWidgets.QTableWidget(len(self.diag_rows), 4)
+        self.diag.setHorizontalHeaderLabels(('Board', 'Connection', 'Signal', 'State'))
+        self.diag.horizontalHeaderItem(3).setTextAlignment(QtCore.Qt.AlignCenter)
+        self.diag.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
+        self.diag.setSelectionMode(QtWidgets.QAbstractItemView.NoSelection)
+        self.diag.setWordWrap(False)
+        self.diag.verticalHeader().hide()
+        self.diag.verticalHeader().setDefaultSectionSize(48)
+        self.diag.horizontalHeader().setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
+        self.diag.setColumnWidth(0, 100)
+        self.diag.setColumnWidth(2, 260)
+        self.diag.setColumnWidth(3, 135)
+        for row, item in enumerate(self.diag_rows):
+            for col, value in enumerate((item.group, item.label, item.name, 'Unavailable')):
+                cell = QtWidgets.QTableWidgetItem(value)
+                if col == 3:
+                    cell.setTextAlignment(QtCore.Qt.AlignCenter)
+                cell.setToolTip(item.pin + (' · Commanded output; no load feedback' if item.output else ''))
+                self.diag.setItem(row, col, cell)
+        layout.addWidget(self.diag, 1)
+
+    def _filter_diagnostics(self, group):
+        for row, item in enumerate(self.diag_rows):
+            self.diag.setRowHidden(row, group != 'All boards' and item.group != group)
+
+    def navigate(self, name):
+        self.page = name
+        self.stack.setCurrentWidget(self.pages[name])
+        for key, button in self.nav.items():
+            button.setChecked(key == name)
+        self.bottom.setVisible(name not in ('ATC', 'Diagnostics'))
+        if name in ('MDI', 'Edit', 'Macros', 'Tools'):
+            self.bottom.setCurrentWidget(self.keyboard)
+            target = {'MDI': self.mdi, 'Edit': self.program.editor}.get(name)
+            self.keyboard.set_target(target)
+            if target:
+                target.setFocus()
+        elif name == 'Run':
+            self.bottom.setCurrentWidget(self.program.run_view)
+        else:
+            self.bottom.setCurrentIndex(2)
+
+    def _dialog_opened(self, dialog):
+        # Keep touch entry available inside the modal file picker.
+        self.bottom.removeWidget(self.keyboard)
+        self.keyboard.setParent(dialog)
+        layout = dialog.layout()
+        layout.addWidget(self.keyboard, layout.rowCount(), 0, 1, layout.columnCount())
+        self.keyboard.show()
+        dialog.resize(1000, 1250)
+
+    def _dialog_closed(self, dialog):
+        dialog.layout().removeWidget(self.keyboard)
+        self.keyboard.setParent(self.bottom)
+        self.bottom.insertWidget(0, self.keyboard)
+        self.navigate(self.page)
+
+    def _focus_changed(self, old, new):
+        if self.page in ('MDI', 'Edit', 'Macros', 'Tools') and isinstance(
+                new, (QtWidgets.QLineEdit, QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit)):
+            if not new.isReadOnly():
+                self.keyboard.set_target(new)
+
+    def _pill(self, key, text, good=None):
+        color = '#31363b' if good is None else '#237b45' if good else '#ba3030'
+        border = color if good is not False else '#f6c65b'
+        self.pills[key].setText(text)
+        self.pills[key].setStyleSheet(f'background:{color}; border:2px solid {border}; padding:8px; font-weight:bold;')
+
+    def _indicator(self, button, value):
+        state = 'unknown' if value is None else 'on' if value else 'off'
+        if button.property('signalState') != state:
+            button.setProperty('signalState', state)
+            button.style().unpolish(button)
+            button.style().polish(button)
+
+    def _poll(self):
+        self.reader.begin()
+        try:
+            STATUS.stat.poll()
+            self.online = True
+            self.busy = STATUS.stat.interp_state != linuxcnc.INTERP_IDLE
+            self._status_values()
+        except (linuxcnc.error, RuntimeError) as error:
+            self.online = False
+            self.busy = True
+            self.notice.setText('LinuxCNC status unavailable: ' + str(error))
+            for key in self.pills:
+                self._pill(key, key.upper() + ' —')
+            self.dro.set_positions()
+            self.dro.set_rates()
+        self._field_values()
+        if self.reader.watchdog is not False:
+            self.notice.setText('Mesa watchdog fault · Field feedback unavailable' if self.reader.watchdog
+                                else 'Mesa watchdog status unavailable · Field feedback unavailable')
+        enabled = self.online and STATUS.stat.task_state == linuxcnc.STATE_ON
+        for i, button in enumerate(self.hmi_buttons):
+            button.setEnabled(self.online and self.reader.watchdog is False
+                              and (enabled if i >= 4 else not self.busy))
+        self.start.setEnabled(enabled and self.reader.get('mcc-status') is True)
+        self.stop.setEnabled(self.online)
+        self.execute.setEnabled(self._allow_mdi())
+        self.tools.set_apply_enabled(self._allow_tool_apply())
+        self._latency_values()
+
+    def _latency_values(self):
+        # CPU timing remains useful even when the Mesa watchdog has tripped.
+        # timedelta exports nanoseconds; motion's clock-count pins do not.
+        try:
+            if not self.online:
+                raise RuntimeError('LinuxCNC status unavailable')
+            current = self.reader.backend.get_value('servo-timing.current-error')
+            peak = self.reader.backend.get_value('servo-timing.jitter')
+            self.latency.setText(f'Servo jitter {current / 1000:+.1f} µs\n'
+                                 f'Peak |jitter| {peak / 1000:.1f} µs')
+        except (RuntimeError, ValueError, TypeError, AttributeError):
+            self.latency.setText('Servo jitter — µs\nPeak |jitter| — µs')
+
+    def _status_values(self):
+        stat = STATUS.stat
+        self.tools.set_metric_mode(STATUS.is_metric_mode())
+        machine, work, dtg = STATUS.get_position()
+        self.dro.set_positions(machine[:3], work[:3], dtg[:3])
+        wcs = {1:'G54', 2:'G55', 3:'G56', 4:'G57', 5:'G58', 6:'G59', 7:'G59.1', 8:'G59.2', 9:'G59.3'}.get(stat.g5x_index)
+        self.dro.set_work_offset(wcs)
+        self.dro.set_modals(stat.gcodes, wcs)
+        speed = self.reader.get('spindle-vel-fb-rps')
+        self.dro.set_rates(None if speed is None else abs(speed) * 60, stat.current_vel * 60)
+        self._pill('estop', 'E-STOP' if stat.estop else 'E-STOP OK', not stat.estop)
+        power = self.reader.get('mcc-status')
+        self._pill('power', 'MCC —' if power is None else 'MCC ON' if power else 'MCC OFF', power)
+        homed = all(stat.homed[n] for n in range(3))
+        self._pill('homed', 'HOMED' if homed else 'NOT HOMED', homed)
+        mode = {linuxcnc.MODE_MANUAL:'JOG', linuxcnc.MODE_MDI:'MDI', linuxcnc.MODE_AUTO:'AUTO'}.get(stat.task_mode, '—')
+        self._pill('mode', 'MODE: ' + mode)
+        # Physical mode changes update the status pill only. They do not
+        # navigate the operator away from the page currently being viewed.
+        self._mode = mode
+        cycle = 'PAUSED' if stat.paused else 'RUNNING' if self.busy else 'IDLE'
+        tool = stat.tool_in_spindle if stat.tool_in_spindle >= 0 else '—'
+        self.run_status.setText(f'{Path(stat.file).name if stat.file else "No program loaded"} · {cycle} · Tool {tool} · To go {stat.distance_to_go:.3f} mm')
+        self.override_status.setText(f'Overrides: Feed {stat.feedrate * 100:.0f}%   Rapid {stat.rapidrate * 100:.0f}%   Spindle {stat.spindle[0]["override"] * 100:.0f}%')
+        self.program.set_execution_state(stat.file, self.busy)
+        line = stat.motion_line if self.busy else None
+        self.program.set_running_program(stat.file, line)
+        switches = '  '.join(f'{axis}: home {level(self.reader.get("home-"+axis.lower()))}, − {level(self.reader.get("min-"+axis.lower()))}, + {level(self.reader.get("max-"+axis.lower()))}' for axis in 'XYZ')
+        self._update_macros()
+        self.notice.setText(self._last_error or 'ATC / drive-enable sequencing not commissioned')
+
+    def _field_values(self):
+        for button, (_, signal) in zip(self.hmi_buttons, HMI):
+            self._indicator(button, self.reader.get(signal))
+        self._indicator(self.start, self.reader.get('cycle-start-led'))
+        self._indicator(self.stop, self.reader.get('cycle-stop-led'))
+        selector = self.reader.get('coolant-valve-flood-gun-switch')
+        self.hmi_buttons[5].setText('6 · ' + ('Flood / gun —' if selector is None else 'Gun selected' if selector else 'Flood selected'))
+        bits = [self.reader.get(f'atc-tool-bcd{n}') for n in range(1, 5)]
+        code = None if any(v is None for v in bits) else sum(int(b) << n for n, b in enumerate(bits))
+        z = STATUS.stat.actual_position[2] if self.online else None
+        self.turret.set_feedback(code=code, z=z, home_reached=self.reader.get('home-z'),
+                                change_reached=self.reader.get('z-atc-tool-change-position'),
+                                zone_reached=self.reader.get('atc-carousel-zero-zone-switch'),
+                                ccw=self.reader.get('atc-rotate-ccw'), cw=self.reader.get('atc-rotate-cw'),
+                                free=self.reader.get('atc-free'), tool=STATUS.stat.tool_in_spindle if self.online else None)
+        self.atc_status.setText('ATC Area: ' + level(self.reader.get('atc-carousel-zero-zone-switch')) + ' · Decel: ' + level(self.reader.get('atc-tool-decel')) + '\nDrive ready: ' + level(self.reader.get('spindle-drive-ready')) + ' · At speed: ' + level(self.reader.get('spindle-speed-reached')) + ' · Orient complete: ' + level(self.reader.get('spindle-accurate-stop-in-place')))
+        for row, item in enumerate(self.diag_rows):
+            value = level(self.reader.get(item.name))
+            cell = self.diag.item(row, 3)
+            if cell.text() != value:
+                cell.setText(value)
+            color = {'ON': '#238636', 'OFF': '#b83232'}.get(value)
+            background = QtGui.QBrush(QtGui.QColor(color)) if color else QtGui.QBrush()
+            if cell.background() != background:
+                cell.setBackground(background)
+
+    def _request(self, name):
+        # Requests share the physical button debounce, toggles and cycle logic.
+        # There is deliberately no MCC/servo-enable request pin or command here.
+        if name not in self._pins or not self.online:
+            return
+        if name == 'cycle-start-request' and not self.start.isEnabled():
+            return
+        if name.startswith('hmi-request-') and not self.hmi_buttons[int(name.rsplit('-', 1)[1]) - 1].isEnabled():
+            return
+        if name in self._releases:
+            return
+        self._pins[name].set(True)
         timer = QtCore.QTimer(self.w)
-        timer.timeout.connect(self._poll_runtime_values)
-        timer.start(200)
-        self._runtime_timer = timer
+        timer.setSingleShot(True)
+        def release():
+            self._pins[name].set(False)
+            self._releases.pop(name, None)
+            timer.deleteLater()
+        timer.timeout.connect(release)
+        self._releases[name] = timer
+        timer.start(150)
 
-    def _connect_ui_signals(self):
-        self.btn_nav_run.clicked.connect(lambda: self._navigate("run"))
-        self.btn_nav_setup.clicked.connect(lambda: self._navigate("setup"))
-        self.btn_nav_offsets.clicked.connect(lambda: self._navigate("offsets"))
-        self.btn_nav_atc.clicked.connect(lambda: self._navigate("atc"))
-        self.btn_nav_diag.clicked.connect(lambda: self._navigate("diag"))
-        self.btn_nav_alarms.clicked.connect(lambda: self._navigate("alarms"))
+    def _allow_mdi(self):
+        return (self.online and not self.busy and STATUS.stat.task_state == linuxcnc.STATE_ON
+                and self.reader.get('mcc-status') is True and STATUS.is_all_homed())
 
-        self.edit_mdi.installEventFilter(self)
+    def _execute_mdi(self):
+        self._poll()
+        if not self._allow_mdi():
+            return
+        command = self.mdi.text().strip()
+        if command:
+            ACTION.CALL_MDI(command)
+            self.mdi_history.appendPlainText('> ' + command)
+            self.mdi.clear()
+
+    def _can_replace_program(self, path):
+        try:
+            STATUS.stat.poll()
+        except (linuxcnc.error, RuntimeError):
+            return False
+        current = Path(STATUS.stat.file).resolve() if STATUS.stat.file else None
+        return STATUS.stat.interp_state == linuxcnc.INTERP_IDLE or path != current
+
+    def _load_program(self, path):
+        self._poll()
+        if self.online and not self.busy:
+            ACTION.OPEN_PROGRAM(path)
+        else:
+            QtWidgets.QMessageBox.warning(self.w, 'Load program', 'Wait for the interpreter to become idle.')
+
+    def _allow_tool_apply(self):
+        # Editing drafts is always possible; applying offsets requires stopped,
+        # disabled machine with confirmed MCC off and zero spindle feedback.
+        try:
+            STATUS.stat.poll()
+        except (linuxcnc.error, RuntimeError):
+            return False
+        try:
+            if self.reader.backend.get_value(WATCHDOG) is not False:
+                return False
+            mcc = self.reader.backend.get_value('mcc-status')
+            speed = self.reader.backend.get_value('spindle-vel-fb-rps')
+        except (RuntimeError, ValueError):
+            return False
+        return (self.online and STATUS.stat.interp_state == linuxcnc.INTERP_IDLE
+                and STATUS.stat.task_state != linuxcnc.STATE_ON
+                and mcc is False and speed == 0)
+
+    def _error(self, sender, kind, message):
+        self._last_error = str(message)
+        if hasattr(self, 'notice'):
+            self.notice.setText(str(message))
 
     def eventFilter(self, obj, event):
-        if obj == self.edit_mdi:
-            if event.type() == QtCore.QEvent.FocusIn:
-                self._set_keyboard_visible(True)
-            elif event.type() == QtCore.QEvent.FocusOut:
-                QtCore.QTimer.singleShot(150, self._hide_keyboard_if_focus_left)
+        if obj is self.w and event.type() == QtCore.QEvent.Close:
+            if hasattr(self, 'program'):
+                if not self.program.ask_close() or not self.tools.ask_close():
+                    event.ignore()
+                    return True
         return False
 
-    def _hide_keyboard_if_focus_left(self):
-        fw = QtWidgets.QApplication.focusWidget()
-        if fw is not self.edit_mdi:
-            self._set_keyboard_visible(False)
+    def closing_cleanup__(self):
+        self.timer.stop()
+        for pin in self._pins.values():
+            pin.set(False)
 
-    def _set_keyboard_visible(self, visible):
-        if self._keyboard_visible == visible:
-            return
-        self._keyboard_visible = visible
-        self._apply_page_heights(keyboard=visible)
-        self.frame_preview.setVisible(True)
-        if visible:
-            self.lbl_context_title.setText("ACTIVE ENTRY")
-        else:
-            self.lbl_context_title.setText("RUN INFO / ACTIVE CONTEXT")
 
-    def _init_defaults(self):
-        self.lbl_x.setText("+0.0000")
-        self.lbl_y.setText("+0.0000")
-        self.lbl_z.setText("+0.0000")
-        self.lbl_wcs.setText("G54")
-        self._set_override_values(100, 25, 100)
-        self._set_indicator(self.ind_coolant, False)
-        self._set_indicator(self.ind_washdown, False)
-        self._set_indicator(self.ind_light, False)
-        self._set_indicator(self.ind_single_block, False)
-        self._set_indicator(self.ind_optional_stop, False)
-        self.txt_context.setPlainText(
-            "Machine ready\nLubrication timer normal\nAir pressure OK"
-        )
-
-    def _navigate(self, page_name):
-        pages = {
-            "run": self.page_run,
-            "setup": self.page_setup,
-            "offsets": self.page_offsets,
-            "atc": self.page_atc,
-            "diag": self.page_diag,
-            "alarms": self.page_alarms,
-        }
-        self._active_tab = page_name
-        self.stack_main.setCurrentWidget(pages[page_name])
-        self._set_nav_active(page_name)
-
-    def _set_nav_active(self, active_name):
-        buttons = {
-            "run": self.btn_nav_run,
-            "setup": self.btn_nav_setup,
-            "offsets": self.btn_nav_offsets,
-            "atc": self.btn_nav_atc,
-            "diag": self.btn_nav_diag,
-            "alarms": self.btn_nav_alarms,
-        }
-        for name, btn in buttons.items():
-            btn.setProperty("active", name == active_name)
-            btn.style().unpolish(btn)
-            btn.style().polish(btn)
-
-    def _on_estop(self, active):
-        self._set_pill(
-            self.lbl_estop,
-            "ESTOP ACTIVE" if active else "ESTOP RESET",
-            ALARM if active else OK,
-        )
-
-    def _on_all_homed(self, homed):
-        self._set_pill(
-            self.lbl_homed,
-            "HOMED" if homed else "NOT HOMED",
-            OK if homed else WARN,
-        )
-
-    def _on_mode(self, mode_name):
-        self._current_mode = mode_name
-        self._set_mode_label(mode_name)
-        if mode_name == "AUTO":
-            self._set_keyboard_visible(False)
-
-    def _set_mode_label(self, mode_name):
-        self._set_pill(self.lbl_mode, mode_name, BROTHER_BLUE)
-
-    def _on_file_loaded(self, w, filename):
-        base = os.path.basename(filename) if filename else "No Program"
-        self.lbl_program.setText(base)
-
-    def _on_tool_changed(self, w, tool_number):
-        self.lbl_tool.setText(f"T{tool_number}")
-
-    def _on_spindle_changed(self, w, num, state, speed, up):
-        self.lbl_rpm.setText(f"{int(abs(speed))} RPM")
-
-    def _hal_value(self, name, default=False):
-        """Read a HAL pin/signal without allowing a missing signal to break UI."""
-        if hal is None:
-            return default
-        try:
-            return hal.get_value(name)
-        except Exception:
-            return default
-
-    def _poll_hal_signals(self):
-        """Reflect the reviewed machine I/O nets in the status widgets."""
-        estop = bool(self._hal_value("estop-ext"))
-        mcc_ok = bool(self._hal_value("mcc-power-ok"))
-        spindle_ready = bool(self._hal_value("spindle-drive-ready"))
-        fault_1 = bool(self._hal_value("spindle-drive-fault-1"))
-        fault_2 = bool(self._hal_value("spindle-drive-fault-2"))
-
-        self._set_pill(
-            self.lbl_estop,
-            "ESTOP RESET" if estop else "ESTOP ACTIVE",
-            OK if estop else ALARM,
-        )
-        self._set_pill(
-            self.lbl_motors,
-            "MCC ON" if mcc_ok else "MOTORS OFF",
-            OK if mcc_ok else BORDER,
-        )
-
-        alarm = fault_1 or fault_2
-        alarm_text = "SPINDLE DRIVE FAULT" if alarm else (
-            "SPINDLE READY" if spindle_ready else "SPINDLE NOT READY"
-        )
-        self._set_pill(self.lbl_alarm, alarm_text, ALARM if alarm else (OK if spindle_ready else WARN))
-
-        actual_rpm = float(self._hal_value("spindle.0.speed-in", 0.0)) * 60.0
-        self.lbl_rpm.setText(f"{int(abs(actual_rpm))} RPM")
-        self._set_indicator(self.ind_coolant, self._hal_value("coolant-pump-on"))
-        self._set_indicator(self.ind_washdown, self._hal_value("coolant-valve-flood-gun-switch"))
-        self._set_indicator(self.ind_light, self._hal_value("work-light-enable"))
-        self._set_indicator(self.ind_single_block, self._hal_value("single-block-selected"))
-        self._set_indicator(self.ind_optional_stop, self._hal_value("hmi-button-4-led"))
-
-        # Keep the diagnostics and ATC pages tied to the actual reviewed HAL
-        # nets.  These pages are read-only, so displaying missing pins as OFF
-        # is safe during simulation or before the hardware component loads.
-        signals = (
-            ("E-stop status", "estop-ext"),
-            ("MCC status", "mcc-status"),
-            ("MCC power permitted", "mcc-power-ok"),
-            ("Spindle drive ready", "spindle-drive-ready"),
-            ("Spindle at speed", "spindle-speed-reached"),
-            ("Spindle accurate stop", "spindle-accurate-stop-in-place"),
-            ("Spindle fault 1", "spindle-drive-fault-1"),
-            ("Spindle fault 2", "spindle-drive-fault-2"),
-            ("Z home", "home-z"),
-            ("Z tool-change position", "z-atc-tool-change-position"),
-            ("ATC zero/zone", "atc-carousel-zero-zone-switch"),
-            ("ATC decel", "atc-tool-decel"),
-            ("Z brake release command", "z-brake-release"),
-            ("ATC CCW command", "atc-rotate-ccw"),
-            ("ATC CW command", "atc-rotate-cw"),
-            ("ATC free command", "atc-free"),
-        )
-        diag_lines = [f"{label}: {'ON' if bool(self._hal_value(name)) else 'OFF'}" for label, name in signals]
-        diag_text = "\n".join(diag_lines)
-        if getattr(self, "_last_diag_text", None) != diag_text:
-            self.diag_view.setPlainText(diag_text)
-            self._last_diag_text = diag_text
-
-        bcd = sum((1 << bit) * int(bool(self._hal_value(name))) for bit, name in enumerate(
-            ("atc-tool-bcd1", "atc-tool-bcd2", "atc-tool-bcd3", "atc-tool-bcd4")
-        ))
-        atc_text = (
-            f"Displayed tool code: {bcd}\n"
-            f"Z tool-change position: {'ON' if self._hal_value('z-atc-tool-change-position') else 'OFF'}\n"
-            f"Carousel zero/zone: {'ON' if self._hal_value('atc-carousel-zero-zone-switch') else 'OFF'}\n"
-            f"Decel: {'ON' if self._hal_value('atc-tool-decel') else 'OFF'}\n"
-            f"CCW: {'ON' if self._hal_value('atc-rotate-ccw') else 'OFF'}  "
-            f"CW: {'ON' if self._hal_value('atc-rotate-cw') else 'OFF'}  "
-            f"Free: {'ON' if self._hal_value('atc-free') else 'OFF'}"
-        )
-        if getattr(self, "_last_atc_text", None) != atc_text:
-            self.atc_view.setPlainText(atc_text)
-            self._last_atc_text = atc_text
-
-    def _poll_runtime_values(self):
-        self._poll_hal_signals()
-        try:
-            pos = STATUS.get_position()
-            if pos:
-                rel = pos[0]
-                self.lbl_x.setText(f"{rel[0]:+0.4f}")
-                self.lbl_y.setText(f"{rel[1]:+0.4f}")
-                self.lbl_z.setText(f"{rel[2]:+0.4f}")
-        except Exception:
-            pass
-
-        feed = int(STATUS.stat.feedrate * 100) if hasattr(STATUS, "stat") else 100
-        rapid = (
-            int(getattr(STATUS.stat, "rapidrate", 0.25) * 100)
-            if hasattr(STATUS, "stat")
-            else 25
-        )
-        spindle = (
-            int(
-                getattr(STATUS.stat, "spindle", [{"override": 1.0}])[0].get(
-                    "override", 1.0
-                )
-                * 100
-            )
-            if hasattr(STATUS, "stat")
-            else 100
-        )
-        self._set_override_values(feed, rapid, spindle)
-
-    def _set_override_values(self, feed, rapid, spindle):
-        self.bar_feed.setValue(max(0, min(feed, 200)))
-        self.bar_rapid.setValue(max(0, min(rapid, 100)))
-        self.bar_spindle.setValue(max(0, min(spindle, 200)))
-        self.lbl_feed_pct.setText(f"{feed}%")
-        self.lbl_rapid_pct.setText(f"{rapid}%")
-        self.lbl_spindle_pct.setText(f"{spindle}%")
-
-    def _set_indicator(self, widget, state):
-        widget.setProperty("state", "on" if state else "off")
-        widget.style().unpolish(widget)
-        widget.style().polish(widget)
+def get_handlers(halcomp, widgets, paths):
+    return [HandlerClass(halcomp, widgets, paths)]

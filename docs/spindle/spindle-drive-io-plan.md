@@ -453,17 +453,6 @@ well as resolver, sine/cosine, and absolute variants. The motor encoder code and
 the drive's T4 output scaling must be identified before setting the LinuxCNC
 encoder scale.
 
-## Optional Spindle Load Feedback
-
-The GH drive can expose torque or current feedback on analog outputs `DA1` or
-`DA2`. This could supply the spindle-load percentage shown by the operator
-interface.
-
-The present Mesa allocation does not have a convenient unused analog input.
-Adding spindle-load feedback will therefore require an additional analog input
-or a separately reviewed Mesa configuration change. Do not connect `DA1` or
-`DA2` to a normal 24 V digital input.
-
 ## Required LinuxCNC Integration
 
 After the physical connections and drive configuration have been verified, the

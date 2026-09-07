@@ -11,7 +11,9 @@ This is a standalone, offline design preview, using LinuxCNC's installed
 a notes entry and an embedded touch keyboard. It does not create a HAL
 component, allocate pins, open a LinuxCNC command channel, or load the machine INI.
 Attempts to add HAL-pin widgets are rejected by the offline component adapter.
-The live configuration still selects the existing QtVCP screen.
+The live configuration now selects the QtVCP port of this portrait design.
+See [the active screen documentation](../qtvcp/screens/brother_tc225/README.md).
+The descriptions below apply to this standalone Tk design preview only.
 
 The configured XFCE top panel is 64 pixels: panel-1 size=64, nrows=1,
 position p=6;x=540;y=32, with struts enabled. Source:
@@ -152,7 +154,7 @@ isolation were verified on the portrait desktop.
 ## Program views and active rates
 
 The position table includes a bottom readout row on all tabs: S (spindle RPM),
-SLM (spindle load %), F (feed mm/min), and W (active work offset in parentheses). `Portrait.set_rates(spindle_rpm, feed_mm_min, spindle_load_pct)` is a future
+F (feed mm/min), and W (active work offset in parentheses). `Portrait.set_rates(spindle_rpm, feed_mm_min)` is a future
 read-only status hook; unknown readings
 remain dashes. No spindle/feed commands or physical feedback connections are made.
 

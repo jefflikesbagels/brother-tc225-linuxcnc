@@ -31,7 +31,7 @@ class PositionTable(tk.Frame):
         readouts = tk.Frame(self, bg=CARD)
         readouts.grid(row=4, column=0, columnspan=6, sticky='ew', pady=(10, 4))
         self.rate_readouts = {}
-        for column, (key, text) in enumerate([('S', 'S  — RPM'), ('SLM', 'SLM  — %'),
+        for column, (key, text) in enumerate([('S', 'S  — RPM'),
                                               ('F', 'F  — mm/min'), ('W', 'W  (—)')]):
             readouts.columnconfigure(column, weight=1)
             value = label(readouts, text, 23)
@@ -42,9 +42,8 @@ class PositionTable(tk.Frame):
     def set_work_offset(self, name=None):
         self.work_offset.configure(text=f'W  ({name or "—"})')
 
-    def set_rates(self, spindle_rpm=None, feed_mm_min=None, spindle_load_pct=None):
+    def set_rates(self, spindle_rpm=None, feed_mm_min=None):
         for key, value, units, precision in [('S', spindle_rpm, 'RPM', 0),
-                                              ('SLM', spindle_load_pct, '%', 1),
                                               ('F', feed_mm_min, 'mm/min', 1)]:
             reading = '—' if value is None else f'{value:.{precision}f}'
             self.rate_readouts[key].configure(text=f'{key}  {reading} {units}')

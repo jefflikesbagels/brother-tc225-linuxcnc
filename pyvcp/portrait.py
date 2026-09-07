@@ -252,8 +252,8 @@ class Portrait:
             else:
                 self.root.focus_set()
 
-    def set_rates(self, spindle_rpm=None, feed_mm_min=None, spindle_load_pct=None):
-        self.dro.set_rates(spindle_rpm, feed_mm_min, spindle_load_pct)
+    def set_rates(self, spindle_rpm=None, feed_mm_min=None):
+        self.dro.set_rates(spindle_rpm, feed_mm_min)
 
     def set_keyboard_target(self, entry):
         self.keyboard.target = entry

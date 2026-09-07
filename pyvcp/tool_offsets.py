@@ -58,7 +58,7 @@ def validate_unique(rows):
 
 def serialize_table(rows):
     validate_unique(rows)
-    lines=['; Brother TC-225 GUI draft — dimensions in machine units (mm)']
+    lines=['; Brother TC-225 tool table — dimensions in machine units (mm)']
     for row in rows:
         validate_row(row)
         parts=[key+row[key] for key in NATIVE_FIELDS if row.get(key,'')]

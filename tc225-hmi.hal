@@ -8,7 +8,19 @@ setp debounce.0.delay 14
 loadrt toggle2nist names=hmi-optional-stop
 loadrt flipflop names=hmi-light,hmi-pump,hmi-valve,hmi-single-block,cycle-run,cycle-resume,cycle-step
 loadrt not names=hmi-disabled,cycle-start-released,cycle-continuous
-loadrt or2 names=cycle-stopped-led,cycle-reset-stop,cycle-reset-disabled
+loadrt or2 names=cycle-stopped-led,cycle-reset-stop,cycle-reset-disabled,hmi-ui-1,hmi-ui-2,hmi-ui-3,hmi-ui-4,hmi-ui-5,hmi-ui-6,hmi-ui-7,hmi-ui-8,cycle-ui-start,cycle-ui-stop
+# Touch requests merge before the existing physical-button debounce.
+# All GUI request pins start false; no MCC/servo power request is exposed.
+addf hmi-ui-1 servo-thread
+addf hmi-ui-2 servo-thread
+addf hmi-ui-3 servo-thread
+addf hmi-ui-4 servo-thread
+addf hmi-ui-5 servo-thread
+addf hmi-ui-6 servo-thread
+addf hmi-ui-7 servo-thread
+addf hmi-ui-8 servo-thread
+addf cycle-ui-start servo-thread
+addf cycle-ui-stop servo-thread
 addf debounce.0 servo-thread
 addf hmi-disabled servo-thread
 addf hmi-optional-stop servo-thread
@@ -18,21 +30,37 @@ addf hmi-valve servo-thread
 addf hmi-single-block servo-thread
 net machine-is-enabled => hmi-disabled.in
 net hmi-disabled <= hmi-disabled.out
-net hmi-button-1 => debounce.0.0.in
+net hmi-button-1 => hmi-ui-1.in0
+net gui-hmi-request-1 => hmi-ui-1.in1
+net hmi-button-1-combined <= hmi-ui-1.out => debounce.0.0.in
 net hmi-button-1-pressed <= debounce.0.0.out
-net hmi-button-2 => debounce.0.1.in
+net hmi-button-2 => hmi-ui-2.in0
+net gui-hmi-request-2 => hmi-ui-2.in1
+net hmi-button-2-combined <= hmi-ui-2.out => debounce.0.1.in
 net hmi-button-2-pressed <= debounce.0.1.out
-net hmi-button-3 => debounce.0.2.in
+net hmi-button-3 => hmi-ui-3.in0
+net gui-hmi-request-3 => hmi-ui-3.in1
+net hmi-button-3-combined <= hmi-ui-3.out => debounce.0.2.in
 net hmi-button-3-pressed <= debounce.0.2.out
-net hmi-button-4 => debounce.0.3.in
+net hmi-button-4 => hmi-ui-4.in0
+net gui-hmi-request-4 => hmi-ui-4.in1
+net hmi-button-4-combined <= hmi-ui-4.out => debounce.0.3.in
 net hmi-button-4-pressed <= debounce.0.3.out
-net hmi-button-5 => debounce.0.4.in
+net hmi-button-5 => hmi-ui-5.in0
+net gui-hmi-request-5 => hmi-ui-5.in1
+net hmi-button-5-combined <= hmi-ui-5.out => debounce.0.4.in
 net hmi-button-5-pressed <= debounce.0.4.out
-net hmi-button-6 => debounce.0.5.in
+net hmi-button-6 => hmi-ui-6.in0
+net gui-hmi-request-6 => hmi-ui-6.in1
+net hmi-button-6-combined <= hmi-ui-6.out => debounce.0.5.in
 net hmi-button-6-pressed <= debounce.0.5.out
-net hmi-button-7 => debounce.0.6.in
+net hmi-button-7 => hmi-ui-7.in0
+net gui-hmi-request-7 => hmi-ui-7.in1
+net hmi-button-7-combined <= hmi-ui-7.out => debounce.0.6.in
 net hmi-button-7-pressed <= debounce.0.6.out
-net hmi-button-8 => debounce.0.7.in
+net hmi-button-8 => hmi-ui-8.in0
+net gui-hmi-request-8 => hmi-ui-8.in1
+net hmi-button-8-combined <= hmi-ui-8.out => debounce.0.7.in
 net hmi-button-8-pressed <= debounce.0.7.out
 net hmi-button-1-pressed => halui.mode.auto
 net hmi-button-1-led <= halui.mode.is-auto
@@ -83,8 +111,12 @@ addf cycle-step-ready servo-thread
 addf cycle-run servo-thread
 addf cycle-resume servo-thread
 addf cycle-step servo-thread
-net cycle-start-button => debounce.0.8.in
-net cycle-stop-button => debounce.0.9.in
+net cycle-start-button => cycle-ui-start.in0
+net gui-cycle-start-request => cycle-ui-start.in1
+net cycle-start-combined <= cycle-ui-start.out => debounce.0.8.in
+net cycle-stop-button => cycle-ui-stop.in0
+net gui-cycle-stop-request => cycle-ui-stop.in1
+net cycle-stop-combined <= cycle-ui-stop.out => debounce.0.9.in
 net cycle-start-pressed <= debounce.0.8.out => cycle-start-released.in
 net cycle-stop-pressed <= debounce.0.9.out => halui.program.stop
 net cycle-start-released <= cycle-start-released.out
