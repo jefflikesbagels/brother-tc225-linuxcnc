@@ -42,9 +42,11 @@ for any wiring or safety decision.
   uses its no-keypad/no-LCD hardware mode with one MPG encoder and the expanded
   pendant I/O.
 
-`io/board-pinouts/` is a transcription of the board manuals, adjusted where
-the installed hardware mode changes the connector signal names. The 7I84U,
-7I84, and 7I73 are currently detected on Smart Serial channels 4, 5, and 6.
+`io/tc225-signals.csv` is the human-maintained machine wiring list used by
+`io/generate_hal_mapping.py` to produce the HAL signal map. Board manuals are
+kept as the authoritative pin references; generated board-pinout CSVs are not
+stored in this repository. The 7I84U, 7I84, and 7I73 assignments are recorded
+in the machine wiring documentation and require live verification before use.
 
 ## Drives and spindle
 
@@ -95,4 +97,4 @@ motor nameplates, a photographed control-cabinet terminal layout, verified
 Mesa Smart Serial discovery output, the Pilz relay part numbers and feedback
 loop wiring, and the Brother external-I/O terminal labels. Record each signal's
 normal state, active state, voltage, common, load, and fail-safe behavior in
-`io/machine/terminal-assignments.csv` before enabling it in HAL.
+`io/tc225-signals.csv` before enabling it in HAL.

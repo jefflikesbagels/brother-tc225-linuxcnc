@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'qtvcp/screens/brother_tc225'))
-sys.path.insert(0, str(ROOT / 'pyvcp'))
+sys.path.insert(0, str(ROOT / 'qtvcp/screens/brother_tc225'))
 from tool_offsets import parse_table, serialize_table
 from tool_wear import paired_rows, native_rows
 

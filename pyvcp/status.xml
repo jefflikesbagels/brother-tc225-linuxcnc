@@ -1,9 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<pyvcp>
-  <vbox>
-    <boxexpand expand="no" />
-    <label text="E-stop —     Power —     Homed —     Mode —" fg="#bdc3c7" bg="#31363b" anchor="w" padx="16" pady="8">
-      <font>('DejaVu Sans', -12)</font>
-    </label>
-  </vbox>
-</pyvcp>

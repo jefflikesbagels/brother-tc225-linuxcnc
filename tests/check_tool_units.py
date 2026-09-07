@@ -8,7 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'qtvcp/screens/brother_tc225'))
-sys.path.insert(0, str(ROOT / 'pyvcp'))
+sys.path.insert(0, str(ROOT / 'qtvcp/screens/brother_tc225'))
 from PyQt5 import QtWidgets, QtCore, QtTest
 from gui_storage import UIStorage
 from tool_panel import ToolPanel

@@ -3,8 +3,7 @@
 `Brother_TC225.ini` selects `qtvcp -g 1080x1856+0+64 brother_tc225`.
 The former starter UI has been replaced. The `.ui` file supplies the main
 window; the handler builds the portrait layout with Run, Edit, MDI, Macros,
-ATC, Tools and Diagnostics tabs. This is the Qt port of `pyvcp/portrait.py`.
-The Tk preview remains available separately for design reference.
+ATC, Tools and Diagnostics tabs. This is the active operator interface.
 
 The screen uses the Breeze Dark palette and the built-in touch keyboard on
 Edit, MDI, Macros and Tools. Run uses the lower area for the loaded program;

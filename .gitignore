@@ -16,4 +16,4 @@ __pycache__/
 .codex/
 
 # Local GUI notes, recent programs, recovery and backups
-pyvcp/.state/
+qtvcp/screens/brother_tc225/.state/

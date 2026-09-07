@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'qtvcp/screens/brother_tc225'))
-sys.path.insert(0, str(ROOT / 'pyvcp'))
+sys.path.insert(0, str(ROOT / 'qtvcp/screens/brother_tc225'))
 from qtvcp import logger
 logger.initBaseLogger('portrait-test', log_file='/tmp/tc225-portrait-test.log')
 from PyQt5 import QtWidgets, QtCore, uic

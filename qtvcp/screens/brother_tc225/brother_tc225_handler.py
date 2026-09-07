@@ -10,7 +10,7 @@ from qtvcp.core import Action, Status, Info
 from qtvcp import logger
 
 CONFIG = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(CONFIG / 'pyvcp'))
+sys.path.insert(0, str(CONFIG / 'qtvcp/screens/brother_tc225'))
 from gui_storage import UIStorage
 from portrait_widgets import PositionTable, TouchKeyboard, Turret
 from program_panel import ProgramPanel
@@ -130,7 +130,7 @@ class HandlerClass(QtCore.QObject):
         self.atc_status = self._label('')
         self.layouts['ATC'].addWidget(self.atc_status)
         self.tools = ToolPanel(source=self.config / 'tool.tbl',
-                              draft=self.config / 'pyvcp/tool_table.draft.tbl',
+                              draft=self.config / 'qtvcp/screens/brother_tc225/tool_table.draft.tbl',
                               storage=self.storage, allowed_apply=self._allow_tool_apply,
                               native_metric=INFO.MACHINE_IS_METRIC)
         self.tools.applied.connect(ACTION.RELOAD_TOOLTABLE)
