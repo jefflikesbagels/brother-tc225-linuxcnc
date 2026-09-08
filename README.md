@@ -25,14 +25,15 @@ Currently present:
 - Portrait QtVCP operator screen with live HAL/status integration
 - Machine-centered OpenGL toolpath view using configured soft limits
 - Three-column macro-variable editor for local, non-persistent, and persistent ranges
-- Six-column tool table with geometry and wear offsets
-- ClassicLadder runtime with an empty placeholder program
+- Seven-column tool table with tool/pocket assignments, geometry, and wear offsets
+- Physical Servo Enable/MCC sequence with delayed servo enable and MCC feedback gating
+- Production ATC M6 remap, realtime guards, and generated ClassicLadder carousel sequence
 
 Still requiring design, wiring verification, and controlled testing:
 
 - Physical encoder scale, direction, index, and closed-loop integration
 - Spindle command, feedback, at-speed verification, and orientation
-- Tool-changer sequencing and recovery
+- Tool-changer physical commissioning, recovery procedures, and controlled testing
 - Complete E-stop, machine-enable, and drive-ready interlock documentation
 - Lubrication monitoring and sequencing
 - HMI and MPG control mapping
@@ -109,15 +110,19 @@ Auto, Jog, and MDI physical buttons change LinuxCNC mode without navigating
 away from the selected page. The Macros page shows and edits #1–#30,
 #100–#199, and #500–#999 in a filtered three-column matrix. The Tools page
 uses geometry and wear companion records in the 10,000+ range, with fixed
-decimal formatting for inch and metric display. See the [screen documentation](qtvcp/screens/brother_tc225/README.md)
-for physical HMI mappings and validation. Uncommissioned ATC commands remain
-disabled; missing measurements are shown as unavailable.
+decimal formatting for inch and metric display. Programs apply the companion
+record explicitly with `G43.2 H10000+tool` after `M6`; see
+[`docs/tool-wear-offsets.md`](docs/tool-wear-offsets.md) and the [screen documentation](qtvcp/screens/brother_tc225/README.md)
+for physical HMI mappings and validation. The production ATC implementation,
+programming form, and remaining positive-Z commissioning measurements are
+documented in [`atc/README.md`](atc/README.md).
 
-The ATC display shows the carousel BCD code, the ATC Area slowdown switch, the
+The ATC display shows the mapped carousel position, the ATC Area slowdown switch, the
 ATC Home tool-change switch, and the Z-Axis Home switch. The OpenGL viewer is
 centered from the configured soft limits; the current INI limits are X 0–420
-mm, Y 0–300 mm, and Z −250–0 mm. The red box in the viewer is LinuxCNC's
-soft-limit envelope.
+mm, Y 0–300 mm, and Z −250–50 mm. The positive Z limit is provisional pending
+measurement of the ATC switch and stopping margin. The red box in the viewer
+is LinuxCNC's soft-limit envelope.
 
 ## Read-only diagnostics
 

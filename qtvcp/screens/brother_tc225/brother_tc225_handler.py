@@ -11,11 +11,14 @@ from qtvcp import logger
 
 CONFIG = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(CONFIG / 'qtvcp/screens/brother_tc225'))
+sys.path.insert(0, str(CONFIG / 'atc'))
 from gui_storage import UIStorage
 from portrait_widgets import PositionTable, TouchKeyboard, Turret
+from run_chain import RunChain
 from program_panel import ProgramPanel
 from tool_panel import ToolPanel
 from signal_map import Reader, inventory, level, HEALTH, WATCHDOG
+from pocket_map import PocketMap, MapError
 
 STATUS = Status()
 ACTION = Action()
@@ -25,7 +28,7 @@ REQUESTS = tuple(f'hmi-request-{n}' for n in range(1, 9)) + ('cycle-start-reques
 HMI = (
     ('Auto', 'hmi-button-1-led'), ('Jog mode', 'hmi-button-2-led'),
     ('MDI', 'MDI-mode'), ('Optional stop', 'hmi-button-4-led'),
-    ('Work light', 'work-light-enable'), ('Flood / gun', 'coolant-valve-flood-gun-switch'),
+    ('Work light', 'work-light-enable'), ('Flood / gun', 'coolant-washdown-selected'),
     ('Single block', 'single-block-selected'), ('Coolant pump', 'coolant-pump-on'),
 )
 
@@ -46,6 +49,10 @@ class HandlerClass(QtCore.QObject):
         self._pins = {}
         self._releases = {}
         self._macro_cache = {}
+        try:
+            self.atc_map = PocketMap.load(self.config / 'atc/pockets.csv')
+        except (MapError, OSError):
+            self.atc_map = None
 
     def initialized__(self):
         for name in REQUESTS:
@@ -357,6 +364,8 @@ class HandlerClass(QtCore.QObject):
 
     def _diagnostics_page(self):
         layout = self.layouts['Diagnostics']
+        self.run_chain = RunChain()
+        layout.addWidget(self.run_chain)
         self.diag_rows = inventory(self.config)
         self.diag_rows += self.reader.pendant()
         self.diag_rows += HEALTH
@@ -511,24 +520,27 @@ class HandlerClass(QtCore.QObject):
         self.program.set_running_program(stat.file, line)
         switches = '  '.join(f'{axis}: home {level(self.reader.get("home-"+axis.lower()))}, − {level(self.reader.get("min-"+axis.lower()))}, + {level(self.reader.get("max-"+axis.lower()))}' for axis in 'XYZ')
         self._update_macros()
-        self.notice.setText(self._last_error or 'ATC / drive-enable sequencing not commissioned')
+        self.notice.setText(self._last_error or 'LinuxCNC: no recent messages')
 
     def _field_values(self):
         for button, (_, signal) in zip(self.hmi_buttons, HMI):
             self._indicator(button, self.reader.get(signal))
         self._indicator(self.start, self.reader.get('cycle-start-led'))
         self._indicator(self.stop, self.reader.get('cycle-stop-led'))
-        selector = self.reader.get('coolant-valve-flood-gun-switch')
+        selector = self.reader.get('coolant-washdown-selected')
         self.hmi_buttons[5].setText('6 · ' + ('Flood / gun —' if selector is None else 'Gun selected' if selector else 'Flood selected'))
-        bits = [self.reader.get(f'atc-tool-bcd{n}') for n in range(1, 5)]
-        code = None if any(v is None for v in bits) else sum(int(b) << n for n, b in enumerate(bits))
+        bits = [self.reader.get(f'atc-tool-bcd{weight}') for weight in (1, 2, 4, 8)]
+        code = None if any(v is None for v in bits) else sum(int(b) * weight for b, weight in zip(bits, (1, 2, 4, 8)))
+        mapped = self.atc_map.decode(code) if self.atc_map is not None and code is not None else None
         z = STATUS.stat.actual_position[2] if self.online else None
-        self.turret.set_feedback(code=code, z=z, home_reached=self.reader.get('home-z'),
-                                change_reached=self.reader.get('z-atc-tool-change-position'),
-                                zone_reached=self.reader.get('atc-carousel-zero-zone-switch'),
+        self.turret.set_feedback(code=code, position=None if mapped is None else mapped.position,
+                                z=z, home_reached=self.reader.get('home-z'),
+                                change_reached=self.reader.get('atc-zero-switch'),
+                                zone_reached=self.reader.get('atc-area-switch'),
                                 ccw=self.reader.get('atc-rotate-ccw'), cw=self.reader.get('atc-rotate-cw'),
                                 free=self.reader.get('atc-free'), tool=STATUS.stat.tool_in_spindle if self.online else None)
-        self.atc_status.setText('ATC Area: ' + level(self.reader.get('atc-carousel-zero-zone-switch')) + ' · Decel: ' + level(self.reader.get('atc-tool-decel')) + '\nDrive ready: ' + level(self.reader.get('spindle-drive-ready')) + ' · At speed: ' + level(self.reader.get('spindle-speed-reached')) + ' · Orient complete: ' + level(self.reader.get('spindle-accurate-stop-in-place')))
+        self.atc_status.setText('ATC Area: ' + level(self.reader.get('atc-area-switch')) + ' · Decel: ' + level(self.reader.get('atc-tool-decel')) + '\nDrive ready: ' + level(self.reader.get('spindle-drive-ready')) + ' · At speed: ' + level(self.reader.get('spindle-speed-reached')) + ' · Orient complete: ' + level(self.reader.get('spindle-accurate-stop-in-place')))
+        self.run_chain.set_feedback(self.reader)
         for row, item in enumerate(self.diag_rows):
             value = level(self.reader.get(item.name))
             cell = self.diag.item(row, 3)
@@ -609,9 +621,9 @@ class HandlerClass(QtCore.QObject):
                 and mcc is False and speed == 0)
 
     def _error(self, sender, kind, message):
-        self._last_error = str(message)
+        self._last_error = 'LinuxCNC: ' + str(message)
         if hasattr(self, 'notice'):
-            self.notice.setText(str(message))
+            self.notice.setText(self._last_error)
 
     def eventFilter(self, obj, event):
         if obj is self.w and event.type() == QtCore.QEvent.Close:

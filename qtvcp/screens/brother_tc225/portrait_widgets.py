@@ -252,14 +252,14 @@ class TouchKeyboard(QtWidgets.QFrame):
 class _CarouselDrawing(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.code = self.tool = None
+        self.code = self.position = self.tool = None
         self.setMinimumHeight(340)
         self.setMaximumHeight(570)
         self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
 
     def code_angle(self, code):
         """Observed BCD position at the spindle; no tool-table interpretation."""
-        rotation = 2 * math.pi * (self.code - 1) / 10 if self.code in range(1, 11) else 0
+        rotation = 2 * math.pi * (self.position - 1) / 10 if self.position in range(1, 11) else 0
         return math.pi / 2 - 2 * math.pi * (code - 1) / 10 + rotation
 
     def paintEvent(self, event):
@@ -275,18 +275,21 @@ class _CarouselDrawing(QtWidgets.QWidget):
             angle = self.code_angle(pocket)
             x, y = cx + radius * math.cos(angle), cy + radius * math.sin(angle)
             painter.setPen(QtGui.QPen(QtGui.QColor(BLUE), 3))
-            painter.setBrush(QtGui.QColor(BLUE if pocket == self.code else BG))
+            painter.setBrush(QtGui.QColor(BLUE if pocket == self.position else BG))
             painter.drawEllipse(QtCore.QPointF(x, y), size, size)
             painter.setPen(QtGui.QColor(FG))
             painter.drawText(QtCore.QRectF(x-size, y-size, size*2, size*2), QtCore.Qt.AlignCenter, f'{pocket:02}')
         painter.setPen(QtGui.QColor(FG))
-        code = '—' if self.code is None else str(self.code)
-        painter.drawText(QtCore.QRectF(cx-radius, cy-40, radius*2, 35), QtCore.Qt.AlignCenter, f'OBSERVED CODE  {code}')
+        position = '—' if self.position is None else f'{self.position:02}'
+        painter.drawText(QtCore.QRectF(cx-radius, cy-70, radius*2, 28), QtCore.Qt.AlignCenter,
+                         'CAROUSEL POSITION')
+        painter.drawText(QtCore.QRectF(cx-radius, cy-42, radius*2, 28), QtCore.Qt.AlignCenter,
+                         position)
         painter.setFont(QtGui.QFont('DejaVu Sans', 10))
         painter.setPen(QtGui.QColor(DIM))
-        unknown = self.code is None or self.code not in range(1, 11)
-        painter.drawText(QtCore.QRectF(cx-radius, cy+1, radius*2, 42), QtCore.Qt.AlignCenter,
-                         'Position unknown' if unknown else 'BCD carousel position')
+        painter.drawText(QtCore.QRectF(cx-radius, cy-10, radius*2, 42), QtCore.Qt.AlignCenter,
+                         ('Position map unavailable' if self.position is None
+                          else '—' if self.code is None else f'Raw BCD code {self.code}'))
         painter.drawText(QtCore.QRectF(0, cy+radius+size+4, self.width(), 24), QtCore.Qt.AlignCenter, '▼ SPINDLE')
 
 
@@ -381,7 +384,7 @@ class _SpindleHeight(QtWidgets.QWidget):
 
 
 class Turret(QtWidgets.QFrame):
-    """Read-only physical feedback; ATC sequencing has not been commissioned."""
+    """Read-only physical feedback; physical ATC commissioning is still required."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName('atcGraphic')
@@ -394,14 +397,14 @@ class Turret(QtWidgets.QFrame):
             button = QtWidgets.QPushButton(text)
             button.setMinimumHeight(52)
             button.setEnabled(False)
-            button.setToolTip('Unavailable: ATC sequencing and Z motion handshake have not been commissioned.')
+            button.setToolTip('Unavailable until physical ATC commissioning is completed.')
             controls.addWidget(button)
             if index == 0:
                 self.call_button = button
             else:
                 self.z_buttons.append(button)
         layout.addLayout(controls)
-        note = QtWidgets.QLabel('ATC controls unavailable • sequencing not commissioned')
+        note = QtWidgets.QLabel('ATC controls unavailable • physical commissioning required')
         note.setAlignment(QtCore.Qt.AlignCenter)
         note.setStyleSheet(f'color: {DIM}; font-size: 14px;')
         layout.addWidget(note)
@@ -419,13 +422,13 @@ class Turret(QtWidgets.QFrame):
         layout.addWidget(self.feedback)
         self.set_feedback()
 
-    def set_feedback(self, code=None, z=None, home_reached=None, change_reached=None,
+    def set_feedback(self, code=None, position=None, z=None, home_reached=None, change_reached=None,
                      zone_reached=None,
                      ccw=None, cw=None, free=None, tool=None,
                      z_min=None, z_max=None, z_home=None, z_change=None):
         if tool is not None and tool < 0:
             tool = None
-        self.canvas.code, self.canvas.tool = code, tool
+        self.canvas.code, self.canvas.position, self.canvas.tool = code, position, tool
         self.canvas.update()
         self.spindle_height.z = z
         self.spindle_height.home_reached = home_reached

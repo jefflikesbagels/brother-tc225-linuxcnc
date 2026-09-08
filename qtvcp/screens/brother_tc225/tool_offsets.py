@@ -49,7 +49,10 @@ def validate_row(row):
 def validate_unique(rows):
     for field in ('T','P'):
         values=[int(row[field]) for row in rows]
-        if len(values)!=len(set(values)):raise ValueError(f'Duplicate {field} number')
+        if len(values)!=len(set(values)):
+            label = 'T/tool' if field == 'T' else 'P/pocket'
+            duplicate = next(value for value in set(values) if values.count(value) > 1)
+            raise ValueError(f'Duplicate {label} number: {field}{duplicate} is assigned more than once')
 
 
 def serialize_table(rows):

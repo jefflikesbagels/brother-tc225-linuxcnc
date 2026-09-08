@@ -14,11 +14,11 @@ from gui_storage import atomic_write
 from tool_offsets import MAX_TOOLS, parse_table, serialize_table
 from tool_wear import paired_rows, native_rows
 
-FIELDS = ('T', 'description', 'Z', 'Z_wear', 'D', 'D_wear')
+FIELDS = ('T', 'P', 'description', 'Z', 'Z_wear', 'D', 'D_wear')
 
 
 def _alignment(field):
-    horizontal = (QtCore.Qt.AlignHCenter if field == 'T' else
+    horizontal = (QtCore.Qt.AlignHCenter if field in ('T', 'P') else
                   QtCore.Qt.AlignLeft if field == 'description' else QtCore.Qt.AlignRight)
     return horizontal | QtCore.Qt.AlignVCenter
 
@@ -30,7 +30,7 @@ class ColumnAlignmentDelegate(QtWidgets.QStyledItemDelegate):
 
     def initStyleOption(self, option, index):
         super().initStyleOption(option, index)
-        if index.column() >= 2:
+        if FIELDS[index.column()] in ('Z', 'Z_wear', 'D', 'D_wear'):
             option.text = self.panel.offset_text(index.data(QtCore.Qt.EditRole))
 
     def createEditor(self, parent, option, index):
@@ -41,14 +41,14 @@ class ColumnAlignmentDelegate(QtWidgets.QStyledItemDelegate):
 
     def setEditorData(self, editor, index):
         super().setEditorData(editor, index)
-        if index.column() >= 2 and isinstance(editor, QtWidgets.QLineEdit):
+        if FIELDS[index.column()] in ('Z', 'Z_wear', 'D', 'D_wear') and isinstance(editor, QtWidgets.QLineEdit):
             text = self.panel.offset_text(index.data(QtCore.Qt.EditRole))
             editor.setText(text)
             editor.setProperty('originalOffsetText', text)
             editor.setProperty('offsetMetric', self.panel.metric)
 
     def setModelData(self, editor, model, index):
-        if index.column() < 2 or not isinstance(editor, QtWidgets.QLineEdit):
+        if FIELDS[index.column()] not in ('Z', 'Z_wear', 'D', 'D_wear') or not isinstance(editor, QtWidgets.QLineEdit):
             return super().setModelData(editor, model, index)
         text = editor.text().strip()
         # Merely entering/leaving a rounded field must preserve its native value.
@@ -106,20 +106,22 @@ class ToolPanel(QtWidgets.QWidget):
             toolbar.addWidget(button)
         layout.addLayout(toolbar)
         self.table = QtWidgets.QTableWidget(0, len(FIELDS))
-        self.table.setHorizontalHeaderLabels(['Tool\n(T)', 'Description', 'Length\n(Geom)',
+        self.table.setHorizontalHeaderLabels(['Tool\n(T)', 'Pocket\n(P)', 'Description', 'Length\n(Geom)',
                                              'Length\n(Wear)', 'Diameter\n(Geom)', 'Diameter\n(Wear)'])
         for column, field in enumerate(FIELDS):
             self.table.horizontalHeaderItem(column).setTextAlignment(_alignment(field))
-        self.table.horizontalHeaderItem(3).setToolTip('Z offset in the companion tool record: T + 10000')
-        self.table.horizontalHeaderItem(5).setToolTip('D offset in the companion tool record: T + 10000')
+        self.table.horizontalHeaderItem(1).setToolTip('Unique carousel pocket number, 0–1000')
+        self.table.horizontalHeaderItem(4).setToolTip('Z offset in the companion tool record: T + 10000')
+        self.table.horizontalHeaderItem(6).setToolTip('D offset in the companion tool record: T + 10000')
         self.table.horizontalHeaderItem(0).setToolTip('Geometry tool number 0–9999; wear follows at T + 10000')
         self.table.verticalHeader().setDefaultSectionSize(64)
         self.table.verticalHeader().setMinimumSectionSize(64)
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(QtWidgets.QHeaderView.Fixed)
-        header.setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
+        header.setSectionResizeMode(2, QtWidgets.QHeaderView.Stretch)
         self.table.setColumnWidth(0, 64)
-        for column in range(2, 6):
+        self.table.setColumnWidth(1, 72)
+        for column in range(3, 7):
             self.table.setColumnWidth(column, 115)
         self.table.setItemDelegate(ColumnAlignmentDelegate(self))
         self.table.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)

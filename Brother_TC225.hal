@@ -5,3 +5,6 @@ source tc225-motion.hal
 
 # HMI actions enabled following operator review.
 source tc225-hmi.hal
+
+# Automatic tool changer. Realtime components must be installed before start.
+source atc/startup.hal

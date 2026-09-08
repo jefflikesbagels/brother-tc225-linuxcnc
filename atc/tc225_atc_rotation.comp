@@ -1,0 +1,51 @@
+component tc225_atc_rotation "TC225 carousel decode and same-cycle rotation stop guard";
+pin in bit request;
+pin in bit permitted "Aggregated machine, orientation, and stopped-Z permissives";
+pin in bit ladder_rotate;
+pin in bit ladder_fault;
+pin in bit bcd1;
+pin in bit bcd2;
+pin in bit bcd4;
+pin in bit bcd8;
+pin in bit decel;
+pin in s32 target_position "Physical carousel position 1 through 10, NOT tool number";
+param rw s32 codes-##[10] = -1 "Raw encoder codes in increasing CCW physical order";
+pin out bit drive_cw;
+pin out bit drive_ccw;
+pin out bit stop_seen;
+pin out bit guard_fault;
+pin out bit target_match;
+pin out s32 decoded_position;
+variable int last_request = 0;
+variable int latched_target = 0;
+variable int latched_direction = 0;
+variable int stopped = 0;
+variable int tripped = 0;
+variable int latched_code = -1;
+function _;
+license "GPL";
+include "rotation_guard.h";
+;;
+FUNCTION(_) {
+    int map[10], i;
+    struct tc225_rotation state = {
+        last_request, latched_target, latched_direction, stopped, tripped, latched_code
+    };
+    struct tc225_rotation_result result;
+    for (i = 0; i < 10; ++i) map[i] = codes(i);
+    result = tc225_rotation_step(&state, request, permitted,
+        ladder_rotate, ladder_fault,
+        bcd1 + 2*bcd2 + 4*bcd4 + 8*bcd8, decel, target_position, map);
+    last_request = state.previous_request;
+    latched_target = state.target;
+    latched_direction = state.direction;
+    stopped = state.hit;
+    tripped = state.fault;
+    latched_code = state.target_code;
+    drive_cw = result.cw;
+    drive_ccw = result.ccw;
+    stop_seen = result.hit;
+    guard_fault = result.fault;
+    target_match = result.match;
+    decoded_position = result.current_position;
+}

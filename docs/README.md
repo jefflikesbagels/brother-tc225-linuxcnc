@@ -54,7 +54,10 @@ in the machine wiring documentation and require live verification before use.
 direction position control, encoder feedback, servo-enable, alarm reset, pulse
 inhibit, alarm and in-position outputs, brake output, parameterized electronic
 gear ratios, and alarm codes. The exact drive model, motor, encoder resolution,
-and parameter set still need to be read from the installed hardware.
+and parameter set still need to be read from the installed hardware. The planned
+Z-axis holding function will use the Z servo drive's HOLD interface instead of a
+dedicated Mesa brake-release output. Its terminal, polarity, parameters, timing,
+and behavior on disable, fault, E-stop, and power loss remain to be verified.
 
 `spindle/` contains CTB motor information and a GH AC servo-drive manual. The
 GH manual covers 400 V-class drives from 1.5 to 315 kW, analog and pulse control,

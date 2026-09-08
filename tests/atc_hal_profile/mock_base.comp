@@ -1,0 +1,35 @@
+component tc225_atc_hal_profile_mock "Hardware-free pins used to parse the production ATC HAL";
+
+/* The same mock component is instantiated under the names used by startup.hal.
+ * Most pins are intentionally inert.  write/refresh exist so delf/addf checks
+ * exercise the same function names as the real Mesa and ClassicLadder blocks.
+ */
+pin out bit watchdog.has_bit;
+pin out float pos-fb;
+pin out bit digital-out-00;
+pin out bit digital-out-01;
+pin out bit digital-out-02;
+pin out bit digital-out-03;
+pin out float analog-out-00;
+pin in bit digital-in-00;
+pin in bit digital-in-01;
+pin in bit probe-input;
+pin out bit out;
+pin in bit clk;
+pin in bit stop;
+pin in bit tool-prepared;
+pin in bit in-00;
+pin in bit in-01;
+pin in bit in-02;
+pin in bit in-03;
+pin in bit in-04;
+pin in bit in-05;
+pin out bit out-00;
+pin out bit out-01;
+pin out bit out-02;
+function write nofp;
+function refresh nofp;
+license "GPL";
+;;
+FUNCTION(write) { }
+FUNCTION(refresh) { }

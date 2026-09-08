@@ -1,0 +1,12 @@
+component tc225_atc_permissive "ATC-only aggregate permission; never bypasses machine limits";
+pin in bit input-##[10];
+pin in bit watchdog_tripped;
+pin out bit allowed;
+function _ nofp;
+license "GPL";
+;;
+FUNCTION(_) {
+    int i, ready = !watchdog_tripped;
+    for (i = 0; i < 10; ++i) ready = ready && input(i);
+    allowed = ready;
+}

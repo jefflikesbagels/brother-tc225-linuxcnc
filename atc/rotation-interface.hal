@@ -1,0 +1,27 @@
+# Production rotation interface, sourced by atc/startup.hal.
+# Requires tc225_atc_rotation to be compiled/installed and instantiated as
+# tc225-atc-rotation; ClassicLadder must load atc/carousel.clp, not custom.clp.
+# Codes and target are supplied by validated configuration/remap integration.
+# atc-rotation-permitted MUST be driven by the reviewed aggregate interlock.
+# No default permission or map is supplied here.
+# Schedule rotation guard after input/interlock updates and BEFORE Mesa write;
+# ladder can run after guard, because guard independently gates every output.
+
+net atc-tool-bcd1 => tc225-atc-rotation.bcd1
+net atc-tool-bcd2 => tc225-atc-rotation.bcd2
+net atc-tool-bcd4 => tc225-atc-rotation.bcd4
+net atc-tool-bcd8 => tc225-atc-rotation.bcd8
+net atc-tool-decel => tc225-atc-rotation.decel classicladder.0.in-05
+net atc-rotation-request => tc225-atc-rotation.request classicladder.0.in-00
+net atc-rotation-permitted => tc225-atc-rotation.permitted classicladder.0.in-01
+net atc-target-position => tc225-atc-rotation.target-position
+net atc-rotation-hit <= tc225-atc-rotation.stop-seen => classicladder.0.in-02
+net atc-target-match <= tc225-atc-rotation.target-match => classicladder.0.in-03
+net atc-rotation-guard-fault <= tc225-atc-rotation.guard-fault => classicladder.0.in-04
+net atc-ladder-rotate <= classicladder.0.out-00 => tc225-atc-rotation.ladder-rotate
+net atc-rotation-verified <= classicladder.0.out-01
+net atc-rotation-fault <= classicladder.0.out-02 => tc225-atc-rotation.ladder-fault
+net atc-current-position <= tc225-atc-rotation.decoded-position
+net atc-rotate-ccw <= tc225-atc-rotation.drive-ccw
+net atc-rotate-cw <= tc225-atc-rotation.drive-cw
+# atc-free deliberately has no writer: automatic sequence must not free-wheel.

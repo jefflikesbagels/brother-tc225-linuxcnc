@@ -1,0 +1,13 @@
+# Run ONLY in the documented isolated namespace. No hardware modules or pins.
+loadrt threads name1=servo-thread period1=1000000
+loadrt classicladder_rt numPhysInputs=15 numPhysOutputs=15 numBits=50 numWords=50
+loadrt tc225_atc_permissive names=tc225-atc-permissive
+loadrt tc225_atc_cycle names=tc225-atc-cycle
+loadrt tc225_atc_rotation names=tc225-atc-rotation
+addf tc225-atc-permissive servo-thread
+addf tc225-atc-cycle servo-thread
+addf tc225-atc-rotation servo-thread
+addf classicladder.0.refresh servo-thread
+loadusr -w classicladder --nogui /opt/carousel.clp
+show pin tc225-atc-cycle.tool-change-ack
+show funct

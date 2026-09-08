@@ -41,7 +41,8 @@ links them to `tc225-hmi.hal`. OR components combine each touch request with
 its existing physical input before the existing debounce, toggle and cycle
 logic. A touch creates a 150 ms request; navigation and text keys create none.
 Machine-off reset behavior, Cycle Stop priority, and single-block selection
-remain in HAL. No MCC or servo-enable request exists in this screen.
+remain in HAL. No MCC or servo-enable request exists in this screen; the
+physical Servo Enable button and its HAL sequence own those commands.
 
 | Button | Physical 7I84 input | GUI pin suffix | Status signal / physical LED output |
 |---|---|---|---|
@@ -50,7 +51,7 @@ remain in HAL. No MCC or servo-enable request exists in this screen.
 | 3 MDI | 18 | hmi-request-3 | MDI-mode / 10 |
 | 4 Optional stop | 19 | hmi-request-4 | hmi-button-4-led / 11 |
 | 5 Work light | 20 | hmi-request-5 | work-light-enable / 12 |
-| 6 Flood/gun selector | 21 | hmi-request-6 | coolant-valve-flood-gun-switch / 13 |
+| 6 Flood/gun selector | 21 | hmi-request-6 | coolant-washdown-selected / 13 |
 | 7 Single block | 22 | hmi-request-7 | single-block-selected / 14 |
 | 8 Coolant pump | 23 | hmi-request-8 | coolant-pump-on / 15 |
 | Cycle Start | 12 | cycle-start-request | cycle-start-led / 04 |
@@ -58,10 +59,14 @@ remain in HAL. No MCC or servo-enable request exists in this screen.
 
 Full pin prefix is `brother_tc225.`. Output LEDs indicate commanded state,
 not independently sensed operation. Flood/gun OFF means flood selected;
-ON means washdown gun selected. Pump state is separate. A physical mode
+ON means washdown gun selected. The selected physical valve is enabled only
+while the final coolant-pump command is ON. A physical mode
 transition selects the appropriate page once; browsing tabs alone does not
-change machine mode. The servo-enable button and its uncommanded LED remain
-visible in Diagnostics; the GUI does not invent an enable sequence.
+change machine mode. Diagnostics includes a read-only enable-chain diagram.
+Its ON/OFF text is command or status state, its borders show mapped feedback,
+and a neutral border means no dedicated feedback exists. The Servo Enable LED
+is blue when active and has no redundant ON/OFF suffix. Alarm Reset is neutral
+when off and green when active; Machine Homed appears before Machine Ready.
 
 Diagnostics inventories every assigned `tc225-io.hal` entry, using its actual
 net (including inverse limit inputs and shared LED signals), and shows board,
@@ -80,6 +85,10 @@ a clear watchdog alone does not prove that remote-board communication is healthy
 Robot
 and stack-light outputs with no driving logic still show their HAL command
 level; displaying them does not supply a command source.
+
+The bottom-left footer displays the latest LinuxCNC status error received by
+QtVCP. Before any message it reads `LinuxCNC: no recent messages`; it no longer
+shows the obsolete ATC/drive-enable commissioning note.
 
 ## Program, tools and macro variables
 
@@ -112,10 +121,13 @@ entry remains available. Enter never executes an MDI line. MDI Execute uses
 `ACTION.CALL_MDI` only with idle interpreter, machine ON, confirmed MCC and
 all joints homed. This is an operator command, not a machine sequence.
 
-Tools shows Tool (T), Description, Length (Geom), Length (Wear), Diameter
-(Geom), and Diameter (Wear). Tool (T) is centered, Description expands and is
-left-aligned, and the four offsets are right-aligned, including headers and
-editors. Geometry uses native Z/D in Tn; wear uses native Z/D in T(n+10000).
+Tools shows Tool (T), Pocket (P), Description, Length (Geom), Length (Wear),
+Diameter (Geom), and Diameter (Wear). Tool (T) and Pocket (P) are centered,
+Description expands and is left-aligned, and the four offsets are right-aligned,
+including headers and editors. Geometry uses native Z/D in Tn; wear uses native
+Z/D in T(n+10000). Tool and pocket numbers must each be unique; saving or
+applying a table with duplicate pocket assignments (for example, T1 and T6 in
+P4) is rejected with an explanatory error.
 All four offsets display three decimal places in G21 mode and four in G20
 mode, including trailing zeroes. QtVCP's metric-mode status selects the display
 units; the footer identifies them. Inch/mm edits convert to the native units
@@ -134,11 +146,12 @@ wear records and tool numbers outside those ranges are rejected with a visible
 message rather than dropped. The native 1000-record limit permits 500 complete
 pairs. The live `tool.tbl` is not modified until Apply to machine is confirmed.
 
-Storage convention alone does not activate wear compensation. The current INI
-has no wear remap; automatic length/diameter combination needs a separately
-reviewed mill compensation implementation. LinuxCNC documents the +10000
-convention in its [wear remapping example](https://www.linuxcnc.org/docs/html/remap/remap.html),
-which is a lathe example and must not be copied into this mill unchanged.
+Storage convention alone does not activate wear compensation. `M6` uses the
+production ATC remap; programs must use `G43 Hn` followed by
+`G43.2 H(n+10000)` to apply the paired wear record, with `G49` before changing
+tools. The ATC remap does not apply the companion wear record automatically. See
+[`docs/tool-wear-offsets.md`](../../../docs/tool-wear-offsets.md) for the
+programming pattern and safe verification steps.
 Save tool table preserves local edits. Apply to machine requires an explicit confirmation,
 idle/disabled machine, MCC feedback OFF and zero spindle speed. It backs up
 the live table, detects outside changes (including random changer pocket
@@ -157,24 +170,27 @@ fixed. LinuxCNC builds without a parameter array are seeded from the configured
 
 ## ATC and unfinished hardware commissioning
 
-ATC presents the four observed input bits 11–14 as a code, using the operator's
-1–10 encoding assumption. Valid codes rotate to the bottom spindle position.
-Code 0, 11–15 or unavailable data does not claim an indexed position. LinuxCNC's
-tool number is displayed separately; it is not assumed equal to a carousel
-code or random tool-table pocket.
+ATC presents the four observed input bits 11–14 as a raw code. It only rotates
+and highlights the physical carousel after that raw value is found in the
+measured `atc/pockets.csv` table. An invalid or incomplete table reports that
+the position map is unavailable. The production table contains the
+operator-provided ten-position Gray-code sequence. LinuxCNC's tool number is
+displayed separately; it is not assumed equal to a raw code or physical pocket.
 
 Home input 08 and tool-change input 09 drive the Z reference indicators, home
 below tool change. Machine Z is shown numerically. Without verified reference
 coordinates the drawing is a switch schematic, not calibrated travel.
 The presentation widget supports calibrated travel/reference coordinates for
-future commissioning; none are invented here. Decel, zero/zone, CW/CCW/free,
+future commissioning; none are invented here. Decel, zero/area, CW/CCW/free,
 drive-ready, at-speed and accurate-stop signals are displayed directly.
 
-Call Tool and Z-position command buttons are disabled because the reviewed
-HAL has no commissioned ATC motion handshake/sequencer. ClassicLadder's
-existing empty runtime is unchanged; the example ladder is not incorporated.
-Spindle-enable sequencing and Z-brake control remain unfinished outside the
-GUI. Raw lube and drive-fault contacts can be inspected in Diagnostics;
+The production HAL, Python M6 remap, realtime components, and generated
+ClassicLadder program provide the ATC sequence. Call Tool and Z-position GUI
+buttons remain disabled until physical ATC commissioning is complete; normal
+programmed changes use `Tn M6` with optional X/Y destinations. The former Mesa
+Z-brake-release assignment was removed because the planned replacement is the Z
+servo drive's HOLD interface. Its wiring, polarity, parameters, and fail-safe
+behavior still require physical commissioning. Raw lube and drive-fault contacts can be inspected in Diagnostics;
 polarity is not inferred into a new safety interlock.
 
 ## Validation

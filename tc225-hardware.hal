@@ -16,7 +16,11 @@ loadrt hostmot2
 loadrt hm2_eth board_ip="192.168.1.121" config="num_encoders=6 num_pwmgens=0 num_stepgens=5 sserial_port_0=0xxx000x"
 setp    hm2_7i76e.0.watchdog.timeout_ns 5000000
 loadrt pid names=pid.x,pid.y,pid.z,pid.s
-loadrt and2 names=mcc-power-ok,cycle-allowed,cycle-normal,cycle-run-ready,cycle-resume-ready,cycle-step-mode,cycle-step-ready
+loadrt and2 names=mcc-power-ok,cycle-allowed,cycle-normal,cycle-run-ready,cycle-resume-ready,cycle-step-mode,cycle-step-ready,axis-x-enable,axis-y-enable,axis-z-enable,servo-enable-arm,mcc-enable-command,mcc-confirmed,mcc-fault,servo-enable-steady,servo-enable-blink,servo-enable-blink-gate,alarm-wait-input,alarm-xy-ok,alarm-xyz-ok,alarm-all-ok,alarm-fault,coolant-flood-enable,coolant-washdown-enable
+loadrt edge names=servo-enable-button-edge
+loadrt timedelay names=mcc-confirm-window,servo-enable-delay,spindle-drive-enable-delay,spindle-alarm-reset-delay,alarm-wait-delay
+loadrt siggen names=servo-enable-blinker
+loadrt oneshot names=servo-drive-alarm-reset-pulse
 loadrt classicladder_rt numPhysInputs=15 numPhysOutputs=15 numS32in=10 numS32out=10 numFloatIn=10 numFloatOut=10 numBits=50 numWords=50
 
 # Diagnostic timing only: no outputs or machine-control consumers.

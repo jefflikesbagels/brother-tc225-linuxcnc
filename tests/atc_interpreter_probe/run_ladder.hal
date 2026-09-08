@@ -1,0 +1,18 @@
+# ISOLATED TEST ONLY. No Mesa, motion, spindle, coolant, or physical output.
+loadrt threads name1=servo-thread period1=1000000
+loadrt classicladder_rt numPhysInputs=15 numPhysOutputs=15 numBits=50 numWords=50
+loadrt tc225_atc_rotation names=tc225-atc-rotation
+net test-request tc225-atc-rotation.request classicladder.0.in-00
+net test-permitted tc225-atc-rotation.permitted classicladder.0.in-01
+net test-decel tc225-atc-rotation.decel classicladder.0.in-05
+net test-hit tc225-atc-rotation.stop-seen classicladder.0.in-02
+net test-match tc225-atc-rotation.target-match classicladder.0.in-03
+net test-guard-fault tc225-atc-rotation.guard-fault classicladder.0.in-04
+net test-rotate classicladder.0.out-00 tc225-atc-rotation.ladder-rotate
+net test-verified classicladder.0.out-01
+net test-fault classicladder.0.out-02 tc225-atc-rotation.ladder-fault
+addf tc225-atc-rotation servo-thread
+addf classicladder.0.refresh servo-thread
+loadusr -w classicladder --nogui /opt/carousel.clp
+start
+loadusr -w /usr/bin/python3 /srv/check_ladder_runtime.py

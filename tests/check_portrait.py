@@ -139,13 +139,19 @@ with tempfile.TemporaryDirectory() as temp:
             assert handler.bottom.isVisible() == (page not in ('ATC', 'Diagnostics'))
             if page in ('MDI','Edit','Macros','Tools'): assert handler.keyboard.isVisible()
             window.grab().save('/tmp/portrait-test-'+page.lower()+'.png')
-        backend.values.update({'coolant-pump-on':True, 'coolant-valve-flood-gun-switch':True,
-                               'atc-tool-bcd1':True, 'atc-carousel-zero-zone-switch':True,
+        backend.values.update({'coolant-pump-on':True, 'coolant-washdown-selected':True,
+                               'atc-tool-bcd1':True, 'atc-area-switch':True,
                                'spindle-vel-fb-rps':25.})
         handler._poll()
+        assert handler.hmi_buttons[5].property('signalState') == 'on'
+        assert handler.hmi_buttons[5].text() == '6 · Gun selected'
         assert handler.hmi_buttons[7].property('signalState') == 'on'
         assert handler.turret.spindle_height.zone_reached is True
+        assert handler.turret.canvas.code == 1
+        assert handler.turret.canvas.position == 1
         assert handler.dro.rate_readouts['S'].text() == 'S  1500 RPM'
+        handler._error(None, None, 'synthetic interpreter message')
+        assert handler.notice.text() == 'LinuxCNC: synthetic interpreter message'
         assert set(handler.dro.rate_readouts) == {'S', 'F', 'W'}
         # Boolean state colors follow live changes; unknown/numeric stay neutral.
         row = next(i for i, item in enumerate(handler.diag_rows) if item.name == 'mcc-status')

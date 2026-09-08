@@ -26,17 +26,19 @@ with tempfile.TemporaryDirectory() as directory:
     panel.show()
     app.processEvents()
     table = panel.table
-    assert table.columnCount() == 6 and table.rowCount() == 1
-    assert [table.horizontalHeaderItem(i).text() for i in range(6)] == [
-        'Tool\n(T)', 'Description', 'Length\n(Geom)', 'Length\n(Wear)',
-        'Diameter\n(Geom)', 'Diameter\n(Wear)']
+    assert table.columnCount() == 7 and table.rowCount() == 1
+    assert [table.horizontalHeaderItem(i).text() for i in range(7)] == [
+        'Tool\n(T)', 'Pocket\n(P)', 'Description', 'Length\n(Geom)',
+        'Length\n(Wear)', 'Diameter\n(Geom)', 'Diameter\n(Wear)']
     assert table.columnWidth(0) == 64
-    assert all(table.columnWidth(column) == 115 for column in range(2, 6))
-    assert table.columnWidth(1) > table.columnWidth(2)
-    assert table.item(0, 3).text() == '-0.1' and table.item(0, 5).text() == '0.01'
-    alignments = (QtCore.Qt.AlignHCenter, QtCore.Qt.AlignLeft,
+    assert table.columnWidth(1) == 72
+    assert all(table.columnWidth(column) == 115 for column in range(3, 7))
+    assert table.columnWidth(2) > table.columnWidth(3)
+    assert table.item(0, 4).text() == '-0.1' and table.item(0, 6).text() == '0.01'
+    alignments = (QtCore.Qt.AlignHCenter, QtCore.Qt.AlignHCenter,
+                  QtCore.Qt.AlignLeft, QtCore.Qt.AlignRight,
                   QtCore.Qt.AlignRight, QtCore.Qt.AlignRight,
-                  QtCore.Qt.AlignRight, QtCore.Qt.AlignRight)
+                  QtCore.Qt.AlignRight)
     for column, alignment in enumerate(alignments):
         assert table.horizontalHeaderItem(column).textAlignment() & alignment
         assert table.item(0, column).textAlignment() & alignment
@@ -59,26 +61,34 @@ with tempfile.TemporaryDirectory() as directory:
         assert item.textAlignment() & alignments[column]
 
     edit(0, 0, '17')
-    edit(0, 1, 'Changed description')
-    edit(0, 2, '12.75')
-    edit(0, 3, '-0.025')
-    edit(0, 5, '0.015')
+    edit(0, 1, '6')
+    edit(0, 2, 'Changed description')
+    edit(0, 3, '12.75')
+    edit(0, 4, '-0.025')
+    edit(0, 6, '0.015')
     panel.add_row()
     edit(1, 0, '18')
-    edit(1, 2, '3.25')
-    edit(1, 4, '6')
+    edit(1, 1, '8')
+    edit(1, 3, '3.25')
+    edit(1, 5, '6')
     assert panel.save_draft(), panel.message.text()
     assert panel.message.text() == 'Tool table saved · Apply to machine to activate changes'
     rows = {row['T']: row for row in parse_table(draft.read_text())}
     assert set(rows) == {'17', '10017', '18', '10018'}
     assert rows['17']['Z'] == '12.75' and rows['17']['D'] == '2'
-    assert rows['17']['P'] == '4' and rows['17']['X'] == '7'
+    assert rows['17']['P'] == '6' and rows['17']['X'] == '7'
     assert rows['10017']['Z'] == '-0.025' and rows['10017']['D'] == '0.015'
     assert rows['10017']['P'] == '7' and rows['10017']['X'] == '0.2'
     assert rows['10017']['description'] == 'Existing wear'
     assert rows['18']['Z'] == '3.25' and rows['18']['D'] == '6'
     assert rows['10018']['Z'] == '0' and rows['10018']['D'] == '0'
     assert len({row['P'] for row in rows.values()}) == 4
+    # A carousel pocket cannot be assigned to two geometry tools.
+    edit(1, 1, '6')
+    assert not panel.save_draft()
+    assert 'Duplicate P/pocket number' in panel.message.text()
+    edit(1, 1, '8')
+    assert panel.save_draft(), panel.message.text()
     assert source.read_text() == original
     saved = draft.read_text()
     assert panel.save_draft() and draft.read_text() == saved
@@ -93,4 +103,4 @@ with tempfile.TemporaryDirectory() as directory:
     assert panel.save_draft(), panel.message.text()
     assert {row['T'] for row in parse_table(draft.read_text())} == {'18', '10018'}
     panel.close()
-print('PASS: six-column editing, geometry/wear pairing, renumber/remove, native metadata, temporary save/apply')
+print('PASS: seven-column editing, unique pockets, geometry/wear pairing, renumber/remove, native metadata, temporary save/apply')

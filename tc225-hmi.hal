@@ -3,12 +3,12 @@
 # Jog selects MANUAL only; no axis movement is commanded.
 # Single Block selects STEP on Cycle Start; selecting it during a run does not pause execution.
 # Output LEDs indicate commanded output state, not independently sensed load operation.
-loadrt debounce cfg=10
+loadrt debounce cfg=11
 setp debounce.0.delay 14
 loadrt toggle2nist names=hmi-optional-stop
-loadrt flipflop names=hmi-light,hmi-pump,hmi-valve,hmi-single-block,cycle-run,cycle-resume,cycle-step
-loadrt not names=hmi-disabled,cycle-start-released,cycle-continuous
-loadrt or2 names=cycle-stopped-led,cycle-reset-stop,cycle-reset-disabled,hmi-ui-1,hmi-ui-2,hmi-ui-3,hmi-ui-4,hmi-ui-5,hmi-ui-6,hmi-ui-7,hmi-ui-8,cycle-ui-start,cycle-ui-stop
+loadrt flipflop names=hmi-light,hmi-pump,hmi-valve,hmi-single-block,cycle-run,cycle-resume,cycle-step,servo-enable-request
+loadrt not names=hmi-disabled,cycle-start-released,cycle-continuous,servo-enable-estop-not,mcc-status-not,servo-enable-command-not,alarm-all-ok-not,coolant-washdown-not
+loadrt or2 names=cycle-stopped-led,cycle-reset-stop,cycle-reset-disabled,hmi-ui-1,hmi-ui-2,hmi-ui-3,hmi-ui-4,hmi-ui-5,hmi-ui-6,hmi-ui-7,hmi-ui-8,cycle-ui-start,cycle-ui-stop,servo-enable-led,servo-enable-reset-all,servo-enable-fault
 # Touch requests merge before the existing physical-button debounce.
 # All GUI request pins start false; no MCC/servo power request is exposed.
 addf hmi-ui-1 servo-thread
@@ -62,6 +62,7 @@ net hmi-button-8 => hmi-ui-8.in0
 net gui-hmi-request-8 => hmi-ui-8.in1
 net hmi-button-8-combined <= hmi-ui-8.out => debounce.0.7.in
 net hmi-button-8-pressed <= debounce.0.7.out
+net servo-enable-button => debounce.0.10.in
 net hmi-button-1-pressed => halui.mode.auto
 net hmi-button-1-led <= halui.mode.is-auto
 net hmi-button-2-pressed => halui.mode.manual
@@ -90,9 +91,10 @@ net single-block-selected <= hmi-single-block.out
 net hmi-button-6-pressed => hmi-valve.clk
 net hmi-valve-inverse <= hmi-valve.out-not => hmi-valve.data
 net hmi-disabled => hmi-valve.reset
-# Off selects flood (NC); on selects washdown gun (NO).
-# Machine disable resets to flood selection; pump control remains separate.
-net coolant-valve-flood-gun-switch <= hmi-valve.out
+# Off selects the flood valve; on selects the washdown gun valve.
+# Machine disable resets to flood selection. The ATC startup HAL gates both
+# physical valves with the final coolant-pump command.
+net coolant-washdown-selected <= hmi-valve.out
 # LED 6 follows the selector: lit means washdown gun selected.
 
 # Cycle controls: sample routing on the debounced rising edge and hold requests
@@ -134,7 +136,7 @@ net cycle-reset-request <= cycle-reset-stop.out
 net cycle-reset-request => cycle-reset-disabled.in0
 net hmi-disabled => cycle-reset-disabled.in1
 net cycle-reset <= cycle-reset-disabled.out
-net machine-is-enabled => cycle-allowed.in0
+net mcc-power-ok => cycle-allowed.in0
 net hmi-button-1-led => cycle-allowed.in1
 net cycle-allowed <= cycle-allowed.out
 net cycle-allowed => cycle-normal.in0
@@ -164,3 +166,145 @@ net cycle-step-ready => cycle-step.data
 net cycle-start-pressed => cycle-step.clk
 net cycle-reset => cycle-step.reset
 net cycle-step-request <= cycle-step.out => halui.program.step
+
+# Servo/MCC enable sequence.
+#
+# The physical Servo Enable Button has two contact blocks.  Its safety-reset
+# contact is wired directly to the safety controller; this input is only the
+# second, monitored contact on 7I84 input 14.  estop-ext is assumed TRUE only
+# when the released/reset safety chain reports healthy.
+#
+# Pressing the button while estop-ext is FALSE cannot latch a request.  After
+# the safety controller has been reset, the first valid press latches the
+# request, energizes MCC, waits for confirmed MCC feedback, then waits one
+# second before enabling the shared servo output. The spindle drive-enable
+# output follows after a second additional delay. The drive alarm reset then
+# pulses for 0.5 seconds, followed by a 0.5 second settling period before the
+# four drive-status inputs are checked. Any loss of the safety permission,
+# confirmed MCC feedback, or healthy drive status resets the request. No GUI
+# signal participates in this sequence.
+addf servo-enable-estop-not servo-thread
+addf mcc-status-not servo-thread
+addf servo-enable-command-not servo-thread
+addf servo-enable-button-edge servo-thread
+addf servo-enable-arm servo-thread
+addf servo-enable-request servo-thread
+addf mcc-enable-command servo-thread
+addf mcc-confirmed servo-thread
+addf mcc-confirm-window servo-thread
+addf mcc-fault servo-thread
+addf servo-enable-delay servo-thread
+addf spindle-drive-enable-delay servo-thread
+addf spindle-alarm-reset-delay servo-thread
+addf servo-drive-alarm-reset-pulse servo-thread
+addf alarm-wait-input servo-thread
+addf alarm-wait-delay servo-thread
+addf alarm-all-ok-not servo-thread
+addf alarm-xy-ok servo-thread
+addf alarm-xyz-ok servo-thread
+addf alarm-all-ok servo-thread
+addf alarm-fault servo-thread
+addf servo-enable-fault servo-thread
+addf servo-enable-reset-all servo-thread
+addf servo-enable-steady servo-thread
+addf servo-enable-blinker.update servo-thread
+addf servo-enable-blink servo-thread
+addf servo-enable-blink-gate servo-thread
+addf servo-enable-led servo-thread
+addf axis-x-enable servo-thread
+addf axis-y-enable servo-thread
+addf axis-z-enable servo-thread
+
+setp debounce.0.delay 14
+setp mcc-confirm-window.on-delay 1.0
+setp mcc-confirm-window.off-delay 0.0
+setp servo-enable-delay.on-delay 1.0
+setp servo-enable-delay.off-delay 0.0
+setp spindle-drive-enable-delay.on-delay 1.0
+setp spindle-drive-enable-delay.off-delay 0.0
+setp spindle-alarm-reset-delay.on-delay 1.0
+setp spindle-alarm-reset-delay.off-delay 0.0
+setp servo-drive-alarm-reset-pulse.width 0.5
+setp servo-drive-alarm-reset-pulse.retriggerable false
+setp alarm-wait-delay.on-delay 0.5
+setp alarm-wait-delay.off-delay 0.0
+setp servo-enable-blinker.frequency 0.5
+
+net servo-enable-estop-not <= servo-enable-estop-not.out
+net estop-ext => servo-enable-estop-not.in
+net mcc-status-not <= mcc-status-not.out
+net mcc-status => mcc-status-not.in
+
+net servo-enable-button-edge <= servo-enable-button-edge.out
+net servo-enable-button-debounced <= debounce.0.10.out => servo-enable-button-edge.in
+
+net servo-enable-arm <= servo-enable-arm.out
+net estop-ext => servo-enable-arm.in0
+net estop-ext => servo-enable-arm.in1
+
+net servo-enable-arm => servo-enable-request.data
+net servo-enable-button-edge => servo-enable-request.clk
+
+net mcc-enable-command <= mcc-enable-command.out
+net servo-enable-request <= servo-enable-request.out => mcc-enable-command.in0
+net servo-enable-arm => mcc-enable-command.in1
+
+net mcc-enable-command => mcc-confirm-window.in
+net mcc-confirmed <= mcc-confirmed.out
+net mcc-enable-command => mcc-confirmed.in0
+net mcc-status => mcc-confirmed.in1
+
+net mcc-fault <= mcc-fault.out
+net mcc-confirm-window <= mcc-confirm-window.out => mcc-fault.in0
+net mcc-status-not => mcc-fault.in1
+
+net servo-enable-reset-all <= servo-enable-reset-all.out
+net servo-enable-estop-not => servo-enable-reset-all.in0
+net servo-enable-fault => servo-enable-reset-all.in1
+net servo-enable-reset-all => servo-enable-request.reset
+
+net mcc-confirmed => servo-enable-delay.in
+net servo-enable-command <= servo-enable-delay.out
+net servo-enable-command => spindle-drive-enable-delay.in
+net spindle-drive-enable-output <= spindle-drive-enable-delay.out
+net spindle-drive-enable-output => spindle-alarm-reset-delay.in
+net spindle-alarm-reset-ready <= spindle-alarm-reset-delay.out => servo-drive-alarm-reset-pulse.in
+net servo-drive-alarm-reset <= servo-drive-alarm-reset-pulse.out
+net alarm-wait-input <= alarm-wait-input.out
+net spindle-drive-enable-output => alarm-wait-input.in0
+net servo-drive-alarm-reset-inactive <= servo-drive-alarm-reset-pulse.out-not => alarm-wait-input.in1
+net alarm-wait-input => alarm-wait-delay.in
+net alarm-monitor-enable <= alarm-wait-delay.out
+
+net alarm-xy-ok <= alarm-xy-ok.out
+net x-axis-drive-healthy => alarm-xy-ok.in0
+net y-axis-drive-healthy => alarm-xy-ok.in1
+net alarm-xyz-ok <= alarm-xyz-ok.out
+net alarm-xy-ok => alarm-xyz-ok.in0
+net z-axis-drive-healthy => alarm-xyz-ok.in1
+net alarm-all-ok <= alarm-all-ok.out
+net alarm-xyz-ok => alarm-all-ok.in0
+net spindle-drive-healthy => alarm-all-ok.in1
+net alarm-all-ok-not <= alarm-all-ok-not.out
+net alarm-all-ok => alarm-all-ok-not.in
+net alarm-fault <= alarm-fault.out
+net alarm-monitor-enable => alarm-fault.in0
+net alarm-all-ok-not => alarm-fault.in1
+net servo-enable-fault <= servo-enable-fault.out
+net mcc-fault => servo-enable-fault.in0
+net alarm-fault => servo-enable-fault.in1
+net servo-enable-command-not <= servo-enable-command-not.out
+net servo-enable-command => servo-enable-command-not.in
+
+net servo-enable-steady <= servo-enable-steady.out
+net servo-enable-command => servo-enable-steady.in0
+net mcc-status => servo-enable-steady.in1
+
+net servo-enable-blink <= servo-enable-blink.out
+net servo-enable-arm => servo-enable-blink.in0
+net servo-enable-command-not => servo-enable-blink.in1
+net servo-enable-blink-clock <= servo-enable-blinker.clock => servo-enable-blink-gate.in0
+net servo-enable-blink => servo-enable-blink-gate.in1
+net servo-enable-blink-output <= servo-enable-blink-gate.out => servo-enable-led.in0
+net servo-enable-steady => servo-enable-led.in1
+net servo-enabled-led <= servo-enable-led.out

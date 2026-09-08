@@ -1,0 +1,5 @@
+# Load the complete hardware-free base and production ATC additions as one HAL file.
+source tests/atc_hal_profile/prelude.hal
+source atc/startup.hal
+show pin tc225-atc-cycle.tool-change-ack
+show thread

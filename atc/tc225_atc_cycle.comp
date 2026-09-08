@@ -1,0 +1,113 @@
+component tc225_atc_cycle "TC225 ATC cycle output and feedback interface";
+pin in bit cycle_request;
+pin in bit approach_request;
+pin in bit rotation_request;
+pin in bit restore_request;
+pin in float requested_position;
+pin in s32 current_position;
+pin in bit base_permitted "Reviewed E-stop, MCC, drives, homing and watchdog aggregate";
+pin in bit machine_enabled;
+pin in bit interpreter_idle;
+pin in bit manual_stop;
+pin in bit pump_request;
+pin in bit program_coolant;
+pin in bit pump_button;
+pin in bit spindle_on;
+pin in float spindle_speed;
+pin in bit orient_feedback;
+pin in bit atc_home;
+pin in bit atc_area;
+pin in bit in_position;
+pin in float z_position;
+pin in bit rotation_verified;
+pin in bit rotation_fault;
+pin in bit probe_input;
+pin in bit tool_change_request;
+param rw float home_position = 0;
+param rw float home_tolerance = 0.05;
+param rw float stopped_speed = 0.05 "Spindle rev/sec tolerance";
+pin out s32 target_position;
+pin out bit cycle_ready;
+pin out bit cycle_fault;
+pin out bit cycle_finished;
+pin out bit at_normal_home;
+pin out bit at_change_position;
+pin out bit oriented;
+pin out bit orient_command;
+pin out bit rotation_permitted;
+pin out bit return_permitted;
+pin out bit probe_selected;
+pin out bit selected_probe;
+pin out bit coolant_output;
+pin out bit pump_button_permitted;
+pin out bit program_stop;
+pin out bit tool_change_ack;
+variable int prior_cycle = 0;
+variable int saved_pump = 0;
+variable int completed_rotation = 0;
+variable int completed_cycle = 0;
+variable int fault_latched = 0;
+variable int cycle_target = 0;
+function _;
+license "GPL";
+include "rtapi_math.h";
+;;
+FUNCTION(_) {
+    int valid_target = isfinite(requested_position) && requested_position >= 1 &&
+        requested_position <= 10 && requested_position == floor(requested_position);
+    int stopped_spindle = isfinite(spindle_speed) && stopped_speed >= 0 &&
+        fabs(spindle_speed) <= stopped_speed && !spindle_on;
+    int active;
+    at_normal_home = isfinite(z_position) && home_tolerance > 0 &&
+        fabs(z_position-home_position) <= home_tolerance && in_position;
+    at_change_position = atc_home && atc_area && in_position;
+    if (!cycle_request) {
+        if (prior_cycle && !completed_cycle) fault_latched = 1;
+        completed_rotation = 0;
+        completed_cycle = 0;
+        /* A failed change requires disable before a new automatic attempt.
+         * Do not restore a previously-on pump merely because abort clears P0.
+         */
+        if (!machine_enabled) fault_latched = 0;
+    } else {
+        if (!prior_cycle) {
+            saved_pump = pump_request || program_coolant;
+            cycle_target = valid_target ? (int)requested_position : 0;
+            if (!base_permitted || !valid_target || !isfinite(z_position) ||
+                z_position > home_position + home_tolerance || atc_area || atc_home)
+                fault_latched = 1;
+        }
+        if (!base_permitted || interpreter_idle || manual_stop || !valid_target ||
+            cycle_target != (valid_target ? (int)requested_position : 0) || rotation_fault)
+            fault_latched = 1;
+    }
+    prior_cycle = cycle_request;
+    active = cycle_request && !fault_latched && base_permitted && !interpreter_idle;
+    orient_command = active && stopped_spindle;
+    oriented = orient_command && orient_feedback;
+    if (cycle_request && (approach_request || rotation_request || restore_request) && !oriented)
+        fault_latched = 1;
+    if (rotation_request && rotation_verified && oriented && at_change_position && active)
+        completed_rotation = 1;
+    if (cycle_request && completed_rotation && !rotation_request &&
+        current_position != cycle_target)
+        fault_latched = 1;
+    active = active && !fault_latched;
+    orient_command = active && stopped_spindle;
+    oriented = orient_command && orient_feedback;
+    target_position = valid_target ? (int)requested_position : 0;
+    cycle_fault = fault_latched;
+    cycle_ready = base_permitted && !cycle_request && !fault_latched;
+    rotation_permitted = active && oriented && at_change_position && !approach_request;
+    return_permitted = active && oriented && completed_rotation && !rotation_request;
+    probe_selected = active && approach_request && oriented && !rotation_request;
+    selected_probe = probe_selected ? atc_home : probe_input;
+    cycle_finished = return_permitted && restore_request && at_normal_home && !atc_area;
+    if (cycle_finished) completed_cycle = 1;
+    tool_change_ack = cycle_finished && tool_change_request;
+    coolant_output = !fault_latched && (cycle_request ?
+        (return_permitted && restore_request && saved_pump) :
+        (pump_request || program_coolant));
+    pump_button_permitted = !cycle_request && !fault_latched && pump_button;
+    program_stop = manual_stop || fault_latched;
+}

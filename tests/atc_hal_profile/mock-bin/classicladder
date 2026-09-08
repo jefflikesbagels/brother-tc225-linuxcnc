@@ -1,0 +1,4 @@
+#!/bin/sh
+# startup.hal uses loadusr -w.  Exit immediately in this syntax-only harness;
+# classicladder.0 pins/functions are already provided by prelude.hal.
+exit 0

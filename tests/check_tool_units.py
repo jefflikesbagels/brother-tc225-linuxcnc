@@ -40,27 +40,27 @@ with tempfile.TemporaryDirectory() as directory:
     panel.resize(1000, 700)
     panel.show()
     app.processEvents()
-    assert [rendered(panel, c) for c in range(2, 6)] == ['25.400', '0.013', '6.350', '-0.003']
+    assert [rendered(panel, c) for c in range(3, 7)] == ['25.400', '0.013', '6.350', '-0.003']
     panel.set_metric_mode(False)
-    assert [rendered(panel, c) for c in range(2, 6)] == ['1.0000', '0.0005', '0.2500', '-0.0001']
+    assert [rendered(panel, c) for c in range(3, 7)] == ['1.0000', '0.0005', '0.2500', '-0.0001']
     assert not panel.dirty
     # Focus/commit of a rounded value must not overwrite the full native value.
-    open_editor(panel, 3)
+    open_editor(panel, 4)
     QtTest.QTest.keyClick(app.focusWidget(), QtCore.Qt.Key_Return)
     app.processEvents()
-    assert panel.table.item(0, 3).text() == '0.0127' and not panel.dirty
+    assert panel.table.item(0, 4).text() == '0.0127' and not panel.dirty
     for _ in range(3):
         panel.set_metric_mode(True)
         panel.set_metric_mode(False)
-    assert panel.table.item(0, 5).text() == '-0.00254' and not panel.dirty
-    editor = open_editor(panel, 3)
+    assert panel.table.item(0, 6).text() == '-0.00254' and not panel.dirty
+    editor = open_editor(panel, 4)
     editor.selectAll()
     QtTest.QTest.keyClicks(editor, '-0.001')
     # Switching mode while editing commits using the editor's original units.
     panel.set_metric_mode(True)
     app.processEvents()
-    assert Decimal(panel.table.item(0, 3).text()) == Decimal('-0.0254')
-    assert rendered(panel, 3) == '-0.025'
+    assert Decimal(panel.table.item(0, 4).text()) == Decimal('-0.0254')
+    assert rendered(panel, 4) == '-0.025'
     assert panel.save_draft(), panel.message.text()
     rows = parse_table((root/'saved.tbl').read_text())
     assert Decimal(rows[1]['Z']) == Decimal('-0.0254')
@@ -77,16 +77,16 @@ with tempfile.TemporaryDirectory() as directory:
     inch.resize(1000, 700)
     inch.show()
     app.processEvents()
-    assert rendered(inch, 2) == '1.0000' and rendered(inch, 3) == '0.0000'
+    assert rendered(inch, 3) == '1.0000' and rendered(inch, 4) == '0.0000'
     inch.set_metric_mode(True)
-    assert rendered(inch, 2) == '25.400'
-    editor = open_editor(inch, 2)
+    assert rendered(inch, 3) == '25.400'
+    editor = open_editor(inch, 3)
     editor.selectAll()
     QtTest.QTest.keyClicks(editor, '12.7')
     QtTest.QTest.keyClick(editor, QtCore.Qt.Key_Return)
     app.processEvents()
-    assert Decimal(inch.table.item(0, 2).text()) == Decimal('0.5')
-    assert rendered(inch, 2) == '12.700'
+    assert Decimal(inch.table.item(0, 3).text()) == Decimal('0.5')
+    assert rendered(inch, 3) == '12.700'
     assert inch.save_draft()
     inch.close()
 print('PASS: fixed decimal display, metric/inch conversion, pending edits and precision-preserving saves')

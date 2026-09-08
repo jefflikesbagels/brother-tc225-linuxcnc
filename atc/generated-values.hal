@@ -1,0 +1,12 @@
+# GENERATED. Encoder map validated from pockets.csv.
+setp tc225-atc-cycle.home-position 0.0
+setp tc225-atc-rotation.codes-00 1
+setp tc225-atc-rotation.codes-01 3
+setp tc225-atc-rotation.codes-02 2
+setp tc225-atc-rotation.codes-03 6
+setp tc225-atc-rotation.codes-04 7
+setp tc225-atc-rotation.codes-05 5
+setp tc225-atc-rotation.codes-06 4
+setp tc225-atc-rotation.codes-07 12
+setp tc225-atc-rotation.codes-08 13
+setp tc225-atc-rotation.codes-09 15

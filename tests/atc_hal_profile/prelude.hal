@@ -1,0 +1,64 @@
+# Hardware-free base namespace for atc/startup.hal.
+# This file creates the signal names normally supplied by the production HAL.
+# It does not load Mesa, motion, ClassicLadder, or any physical output.
+
+loadrt threads name1=servo-thread period1=1500000
+loadrt tc225_atc_hal_profile_mock names=motion,joint.2,hmi-pump,halui.program,iocontrol.0,hm2_7i76e.0,classicladder.0
+loadrt not names=coolant-washdown-not
+loadrt and2 names=coolant-flood-enable,coolant-washdown-enable
+addf classicladder.0.refresh servo-thread
+addf hm2_7i76e.0.write servo-thread
+
+# Exact pins consumed directly by startup.hal are intentionally left
+# unconnected here; startup.hal must perform each replacement connection.
+
+# Existing production signal names.  They deliberately have no writer in this
+# fixture; startup.hal is responsible only for connecting its consumers.
+newsig estop-ext bit
+newsig mcc-power-ok bit
+newsig servo-enable-command bit
+newsig spindle-drive-enable-output bit
+newsig alarm-all-ok bit
+newsig alarm-monitor-enable bit
+newsig spindle-drive-ready bit
+newsig x-is-homed bit
+newsig y-is-homed bit
+newsig z-is-homed bit
+newsig machine-is-enabled bit
+newsig cycle-idle bit
+newsig spindle-enable bit
+newsig spindle-vel-fb-rps float
+newsig spindle-accurate-stop-in-place bit
+newsig atc-zero-switch bit
+newsig atc-area-switch bit
+newsig in-position bit
+newsig atc-current-position s32
+newsig atc-tool-bcd1 bit
+newsig atc-tool-bcd2 bit
+newsig atc-tool-bcd4 bit
+newsig atc-tool-bcd8 bit
+newsig atc-tool-decel bit
+newsig coolant-flood bit
+newsig tool-change-request bit
+newsig atc-z-position float
+newsig atc-cycle-request bit
+newsig atc-approach-request bit
+newsig atc-rotation-request bit
+newsig atc-restore-request bit
+newsig atc-requested-position float
+newsig atc-oriented bit
+newsig atc-rotation-verified bit
+newsig probe-in bit
+newsig hmi-button-8-pressed bit
+newsig cycle-stop-pressed bit
+newsig tool-prepare-request bit
+newsig existing-pump-output bit
+newsig existing-pump-button bit
+newsig existing-program-stop bit
+newsig existing-tool-prepared bit
+
+# Connections replaced by startup.hal's unlinkp commands.
+net existing-pump-output hmi-pump.out
+net existing-pump-button hmi-pump.clk
+net existing-program-stop halui.program.stop
+net existing-tool-prepared iocontrol.0.tool-prepared
