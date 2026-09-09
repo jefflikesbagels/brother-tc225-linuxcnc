@@ -1,0 +1,4 @@
+source tests/atc_stock/profile_prelude.hal
+source atc/startup.hal
+start
+loadusr -w /usr/bin/python3 tests/atc_stock/check_runtime.py

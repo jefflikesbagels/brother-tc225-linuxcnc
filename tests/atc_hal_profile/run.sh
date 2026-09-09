@@ -12,4 +12,4 @@ if [ ! -f "$MODULES/tc225_atc_permissive.so" ]; then
 fi
 
 cd "$ROOT"
-exec halrun -f tests/atc_hal_profile/check_profile.hal
+exec halrun -i Brother_TC225.ini -f tests/atc_hal_profile/check_profile.hal

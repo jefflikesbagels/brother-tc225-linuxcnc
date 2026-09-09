@@ -11,7 +11,7 @@ from docs.io.generate_hal_mapping import render
 hmi=(ROOT/'tc225-hmi.hal').read_text()
 post=(ROOT/'custom_postgui.hal').read_text()
 io=(ROOT/'tc225-io.hal').read_text()
-startup=(ROOT/'atc/startup.hal').read_text()
+startup=(ROOT/'atc/backends/modules.hal').read_text()
 assert io == render()
 for n in range(1,9):
     assert f'net hmi-button-{n} => hmi-ui-{n}.in0' in hmi

@@ -1,0 +1,5 @@
+# Parse and load the complete generated stock backend in an isolated HAL.
+source tests/atc_stock/profile_prelude.hal
+source atc/startup.hal
+show pin classicladder.0.out-19
+show thread

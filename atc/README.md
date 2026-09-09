@@ -1,7 +1,7 @@
-# TC-225 ATC production implementation
+# TC-225 ATC architecture and selectable implementations
 
-The production `Brother_TC225.ini` and `Brother_TC225.hal` load this M6 remap,
-HAL interface, and ClassicLadder program. Do not start the machine until the
+The production `Brother_TC225.ini` and `Brother_TC225.hal` load this M6 remap
+and one selected HAL/ClassicLadder backend. Do not start the machine until the
 operator has reviewed the provisional positive-Z travel values and the changes
 described here.
 
@@ -14,8 +14,9 @@ The implementation contains:
 - `tc225_atc_cycle.comp`: coolant-state capture/restore, orientation command,
   probe selection, rotation/return permission, completion and latched faults.
 
-The three `.comp` files were preprocessed and compiled with the matching
-LinuxCNC 2.9.10 build rules under `/tmp`.
+The three `.comp` files are preprocessed and compiled with the matching
+LinuxCNC 2.9.10 build rules into the project-local ignored `atc/build/`
+directory.
 The exact components and generated ladder load together in an isolated POSIX
 HAL namespace. The actual ClassicLadder runtime test covers both directions,
 target/decel stopping, settling, switch bounce, permission loss, and timeout.
@@ -28,9 +29,9 @@ directory before startup. If they are missing, keep LinuxCNC stopped and run:
 
 ```bash
 sudo install -m 0644 \
-  /tmp/tc225-atc-production-modules/tc225_atc_permissive.so \
-  /tmp/tc225-atc-production-modules/tc225_atc_cycle.so \
-  /tmp/tc225-atc-production-modules/tc225_atc_rotation.so \
+  atc/build/tc225_atc_permissive.so \
+  atc/build/tc225_atc_cycle.so \
+  atc/build/tc225_atc_rotation.so \
   /usr/lib/linuxcnc/modules/
 ```
 
@@ -253,6 +254,11 @@ The components could also be combined into one module. Separate modules make
 responsibilities and tests smaller, but add installation and interface upkeep.
 There is no claim that three modules are inherently safer or faster than one.
 
+There is now a second implementation for comparison. The
+[backend guide](backends/README.md) explains how the stock HAL/ClassicLadder
+path performs the same jobs and how one INI setting selects exactly one
+implementation at startup. The module backend remains the default.
+
 The actual division is important: **ClassicLadder owns the carousel's timed
 rotation/verification sequence, not the entire M6 sequence.** Python owns motion
 stage order, and the cycle component owns substantial whole-cycle state. This
@@ -271,18 +277,17 @@ communications, drive behavior, and mechanical stopping still matter.
    and finally [startup.hal](startup.hal).
 3. Hardware HAL loads the Mesa driver, ordinary logic components, and the
    ClassicLadder realtime component. I/O HAL connects CSV terminal assignments.
-4. ATC startup loads the three custom components, connects requests and
-   feedback, and replaces selected earlier connections with `unlinkp`/`net`.
-   These replacements transfer pump output ownership to the cycle component,
-   route the probe input through its selector, and combine ATC faults with
-   program-stop behavior.
-5. [rotation-interface.hal](rotation-interface.hal) connects the carousel guard
-   to ClassicLadder and the physical CW/CCW signals.
-6. [generated-values.hal](generated-values.hal) sets the ordinary-home coordinate
-   and ten raw encoder codes.
-7. Startup schedules the ATC functions and loads [carousel.clp](carousel.clp)
-   using `classicladder --nogui`. The former `custom.clp` is not the active ATC
-   ladder.
+4. ATC [startup.hal](startup.hal) reads `[ATC]BACKEND` from the main INI and
+   sources exactly one complete implementation.
+5. [backends/modules.hal](backends/modules.hal), the default, loads the three
+   custom components and uses [rotation-interface.hal](rotation-interface.hal),
+   [generated-values.hal](generated-values.hal), and [carousel.clp](carousel.clp).
+6. [backends/stock.hal](backends/stock.hal) instead loads standard LinuxCNC HAL
+   components and [stock/carousel.clp](stock/carousel.clp). It publishes the
+   same request, feedback, coolant, probe, tool-change, and direction signals.
+7. Either backend replaces the same earlier pump, probe, program-stop, and
+   tool-prepared connections. Because only one file is sourced, each replaced
+   consumer and every physical direction signal has one writer.
 
 The final added function order is:
 
@@ -295,6 +300,12 @@ Existing input/motion/HMI functions
     -> ClassicLadder refresh
     -> Mesa write
 ```
+
+That order describes the module backend. The stock backend evaluates encoder,
+target, Z, speed, and aggregate-permission adapters first; refreshes its larger
+ClassicLadder program; then evaluates the independent target/decel latch,
+direction agreement, coolant selector, and final CW/CCW gates before Mesa
+write. See [backends/README.md](backends/README.md) for the side-by-side split.
 
 The guard sees the previous ladder output when it runs, since ladder refresh
 follows it. A new ladder authorization therefore reaches the guard on a later
@@ -497,13 +508,16 @@ drive-side commissioning item. No software component here controls that brake.
 | [settings.ini](settings.ini) | Coordinates, feed, direction convention |
 | [sequence.py](sequence.py) | Ordered motion stages and request commands |
 | [remap.py](remap.py), [toplevel.py](toplevel.py) | Interpreter entry, validation, waits, bookkeeping |
-| [startup.hal](startup.hal) | Component loading and whole-cycle connections |
+| [startup.hal](startup.hal) | Sources the single backend selected by the main INI |
+| [backends/modules.hal](backends/modules.hal) | Original custom-module wiring |
+| [backends/stock.hal](backends/stock.hal) | Generated stock HAL/ClassicLadder wiring |
+| [backends/README.md](backends/README.md) | Selection, responsibility split, and review notes |
 | [rotation-interface.hal](rotation-interface.hal) | Guard/ladder/physical-direction wiring |
 | [tc225_atc_permissive.comp](tc225_atc_permissive.comp) | Aggregate permission calculation |
 | [tc225_atc_cycle.comp](tc225_atc_cycle.comp) | Whole-cycle state and auxiliary output logic |
 | [tc225_atc_rotation.comp](tc225_atc_rotation.comp), [rotation_guard.h](rotation_guard.h) | Position lookup and output guard |
 | [build_ladder.py](build_ladder.py) | Source for generated ladder rungs/timers |
-| [prepare_profile.py](prepare_profile.py) | Validate integration and regenerate encoder/ladder files |
+| [prepare_profile.py](prepare_profile.py) | Validate integration and regenerate both backend profiles |
 | [build_components.py](build_components.py) | Compile the three loadable modules |
 | [../docs/io/tc225-signals.csv](../docs/io/tc225-signals.csv) | Physical Mesa terminal assignments |
 
@@ -525,7 +539,7 @@ does not dynamically change approach speed. The entire probe approach uses
 Building on a host with the matching LinuxCNC development tools:
 
 ```sh
-python3 atc/build_components.py --output /tmp/tc225-atc-production-modules
+python3 atc/build_components.py --output atc/build
 ```
 
 The helper also accepts `--dev-root` for matching development packages extracted

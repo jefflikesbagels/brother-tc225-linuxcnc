@@ -21,7 +21,10 @@ loadrt edge names=servo-enable-button-edge
 loadrt timedelay names=mcc-confirm-window,servo-enable-delay,spindle-drive-enable-delay,spindle-alarm-reset-delay,alarm-wait-delay
 loadrt siggen names=servo-enable-blinker
 loadrt oneshot names=servo-drive-alarm-reset-pulse
-loadrt classicladder_rt numPhysInputs=15 numPhysOutputs=15 numS32in=10 numS32out=10 numFloatIn=10 numFloatOut=10 numBits=50 numWords=50
+# The stock ATC backend uses I0..I31, Q0..Q19, IW0..IW1, B0..B8 and W0.
+# The module backend uses only the original subset; these are allocation limits,
+# not extra logic or active outputs.
+loadrt classicladder_rt numPhysInputs=32 numPhysOutputs=20 numS32in=10 numS32out=10 numFloatIn=10 numFloatOut=10 numBits=50 numWords=50
 
 # Diagnostic timing only: no outputs or machine-control consumers.
 # Capture every servo interval, including startup before QtVCP is ready.

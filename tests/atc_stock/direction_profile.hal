@@ -1,0 +1,6 @@
+loadrt threads name1=servo-thread period1=1500000
+loadrt classicladder_rt numPhysInputs=32 numPhysOutputs=20 numS32in=10 numS32out=10 numFloatIn=10 numFloatOut=10 numBits=50 numWords=50
+addf classicladder.0.refresh servo-thread
+loadusr -w classicladder --nogui atc/stock/carousel.clp
+start
+loadusr -w /usr/bin/python3 tests/atc_stock/check_direction_runtime.py

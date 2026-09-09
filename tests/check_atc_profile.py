@@ -14,7 +14,12 @@ from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GENERATED = {Path('atc/generated-values.hal'), Path('atc/carousel.clp')}
+GENERATED = {
+    Path('atc/generated-values.hal'),
+    Path('atc/carousel.clp'),
+    Path('atc/backends/stock.hal'),
+    Path('atc/stock/carousel.clp'),
+}
 RAW_CODES = ['1', '3', '2', '6', '7', '5', '4', '12', '13', '15']
 
 
@@ -49,7 +54,8 @@ def section_value(text, section, key):
 def main():
     source_paths = [
         ROOT / 'Brother_TC225.ini', ROOT / 'Brother_TC225.hal',
-        ROOT / 'tc225-motion.hal', ROOT / 'atc' / 'settings.ini',
+        ROOT / 'tc225-hardware.hal', ROOT / 'tc225-motion.hal',
+        ROOT / 'atc' / 'settings.ini',
         ROOT / 'atc' / 'pockets.csv',
     ]
     source_before = {path: sha256(path.read_bytes()).digest() for path in source_paths}
@@ -57,12 +63,13 @@ def main():
         copy_root = Path(directory)
         shutil.copy2(ROOT / 'Brother_TC225.ini', copy_root / 'Brother_TC225.ini')
         shutil.copy2(ROOT / 'Brother_TC225.hal', copy_root / 'Brother_TC225.hal')
+        shutil.copy2(ROOT / 'tc225-hardware.hal', copy_root / 'tc225-hardware.hal')
         shutil.copy2(ROOT / 'tc225-motion.hal', copy_root / 'tc225-motion.hal')
         shutil.copytree(ROOT / 'atc', copy_root / 'atc')
         # Start without generated artifacts so the test proves both outputs
         # are recreated and no source/configuration file is rewritten.
-        (copy_root / 'atc' / 'generated-values.hal').unlink()
-        (copy_root / 'atc' / 'carousel.clp').unlink()
+        for path in GENERATED:
+            (copy_root / path).unlink()
         before = snapshot_tree(copy_root)
         run_generator(copy_root)
 
@@ -77,6 +84,9 @@ def main():
         assert section_value(ini, 'EMCIO', 'RANDOM_TOOLCHANGER') == '0'
         assert section_value(ini, 'PYTHON', 'TOPLEVEL') == 'atc/toplevel.py'
         assert section_value(ini, 'PYTHON', 'PATH_PREPEND') == 'atc'
+        assert section_value(ini, 'ATC', 'BACKEND') in {
+            'atc/backends/modules.hal', 'atc/backends/stock.hal',
+        }
         assert section_value(ini, 'AXIS_Z', 'MAX_LIMIT') == '50.0'
         assert section_value(ini, 'JOINT_2', 'MAX_LIMIT') == '50.0'
 
@@ -90,9 +100,14 @@ def main():
         assert 'setp tc225-atc-cycle.home-position 0.0' in values
         assert (copy_root / 'atc' / 'carousel.clp').read_text().startswith(
             '_FILES_CLASSICLADDER\n')
+        assert (copy_root / 'atc' / 'stock' / 'carousel.clp').read_text().startswith(
+            '_FILES_CLASSICLADDER\n')
+        stock_hal = (copy_root / 'atc' / 'backends' / 'stock.hal').read_text()
+        assert 'loadrt tc225_atc_' not in stock_hal
+        assert 'loadusr -w classicladder --nogui atc/stock/carousel.clp' in stock_hal
 
     assert {path: sha256(path.read_bytes()).digest() for path in source_paths} == source_before
-    print('PASS: production ATC validation preserves inputs and generates only encoder/ladder artifacts')
+    print('PASS: production ATC validation preserves inputs and regenerates both backend artifacts')
 
 
 if __name__ == '__main__':

@@ -8,6 +8,9 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Local ATC compilation artifacts
+/atc/build/
+
 # Temporary/log files
 *.log
 *.tmp

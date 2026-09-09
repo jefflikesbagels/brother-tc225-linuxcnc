@@ -29,7 +29,22 @@ pin out bit out-01;
 pin out bit out-02;
 function write nofp;
 function refresh nofp;
+param rw bit test-digital-out-00;
+param rw bit test-digital-out-01;
+param rw bit test-digital-out-02;
+param rw bit test-digital-out-03;
+param rw float test-analog-out-00;
+param rw float test-pos-fb;
+param rw bit test-out;
 license "GPL";
 ;;
-FUNCTION(write) { }
+FUNCTION(write) {
+    digital_out_00 = test_digital_out_00;
+    digital_out_01 = test_digital_out_01;
+    digital_out_02 = test_digital_out_02;
+    digital_out_03 = test_digital_out_03;
+    analog_out_00 = test_analog_out_00;
+    pos_fb = test_pos_fb;
+    out = test_out;
+}
 FUNCTION(refresh) { }

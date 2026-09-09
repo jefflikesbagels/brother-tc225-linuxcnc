@@ -1,0 +1,52 @@
+# Hardware-free namespace for parsing the generated stock backend.
+# No Mesa driver, motion controller, spindle, or physical output is loaded.
+loadrt threads name1=servo-thread period1=1500000
+loadrt classicladder_rt numPhysInputs=32 numPhysOutputs=20 numS32in=10 numS32out=10 numFloatIn=10 numFloatOut=10 numBits=50 numWords=50
+loadrt tc225_atc_hal_profile_mock names=motion,joint.2,hmi-pump,halui.program,iocontrol.0,hm2_7i76e.0
+loadrt not names=coolant-washdown-not
+loadrt and2 names=coolant-flood-enable,coolant-washdown-enable
+addf motion.write servo-thread
+addf joint.2.write servo-thread
+addf hmi-pump.write servo-thread
+addf classicladder.0.refresh servo-thread
+addf hm2_7i76e.0.write servo-thread
+
+newsig estop-ext bit
+newsig mcc-power-ok bit
+newsig servo-enable-command bit
+newsig spindle-drive-enable-output bit
+newsig alarm-all-ok bit
+newsig alarm-monitor-enable bit
+newsig spindle-drive-ready bit
+newsig x-is-homed bit
+newsig y-is-homed bit
+newsig z-is-homed bit
+newsig machine-is-enabled bit
+newsig cycle-idle bit
+newsig spindle-enable bit
+newsig spindle-vel-fb-rps float
+newsig spindle-accurate-stop-in-place bit
+newsig atc-zero-switch bit
+newsig atc-area-switch bit
+newsig in-position bit
+newsig atc-tool-bcd1 bit
+newsig atc-tool-bcd2 bit
+newsig atc-tool-bcd4 bit
+newsig atc-tool-bcd8 bit
+newsig atc-tool-decel bit
+newsig coolant-flood bit
+newsig coolant-washdown-selected bit
+newsig tool-change-request bit
+newsig probe-in bit
+newsig hmi-button-8-pressed bit
+newsig cycle-stop-pressed bit
+newsig tool-prepare-request bit
+newsig existing-pump-output bit
+newsig existing-pump-button bit
+newsig existing-program-stop bit
+newsig existing-tool-prepared bit
+
+net existing-pump-output hmi-pump.out
+net existing-pump-button hmi-pump.clk
+net existing-program-stop halui.program.stop
+net existing-tool-prepared iocontrol.0.tool-prepared

@@ -7,7 +7,8 @@ instances = {}
 functions = []
 nets = []
 for filename in ('tc225-hardware.hal', 'tc225-io.hal', 'tc225-motion.hal',
-                 'tc225-hmi.hal', 'atc/startup.hal'):
+                 'tc225-hmi.hal', 'atc/startup.hal',
+                 'atc/backends/modules.hal'):
     for line in (ROOT / filename).read_text().splitlines():
         words = line.split('#')[0].split()
         if not words:
